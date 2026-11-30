@@ -132,6 +132,55 @@ export function normalizeGitHubRelease(raw: any): NormalizedRelease {
 // Built-in fallback snapshot if offline or GitHub API is unavailable
 export const FALLBACK_RELEASES: NormalizedRelease[] = [
   {
+    id: 394000000,
+    version: 'v1.4.0',
+    tagName: 'v1.4.0',
+    name: '🏷️ Notesify v1.4.0 — Tag System, Mobile Swipe Dock & Iris Streaming Cards',
+    publishedAt: '2026-11-30T00:00:00Z',
+    publishedDateFormatted: 'Nov 30, 2026',
+    htmlUrl: 'https://github.com/badalsahani20/notesify/releases/tag/v1.4.0',
+    body: `## 🏷️ Notesify v1.4.0 — Tag System, Mobile Swipe Dock & Iris Streaming Cards\n\nNotesify v1.4.0 introduces an offline-first per-note tag system, a redesigned mobile navigation dock with swipe gestures, a collapsible mobile editor toolbar, warm graphite dark-mode polish, and streaming Iris learning cards with colored highlights.\n\n### ✨ What's New\n\n- **Offline-First Tag System** — Add, filter, and search tags across notes with automatic Dexie & delta sync, clickable card chips, \`/tags/:tag\` views, and Iris tag filtering.\n- **Redesigned UI & Unified Headers** — Reworked `NoteCard` layout, single-row `EditorHeader` (with `Add tag` and `Move to folder` in `⋯`), unified desktop/mobile `NotesListPanel` headers, warm graphite dark-mode palette, and a compact grouped Notebooks view.
+- **Mobile Nav Dock & Swipe Navigation** — Slim bottom dock with WhatsApp-style horizontal swipe between Notes, Notebooks, and Iris, plus per-route scroll restoration.\n- **Collapsible Mobile Editor Dock** — Compact \`Aa | Actions | Ask AI\` pill that expands into the full formatting toolbar.\n- **Streaming Learning Cards & Colored Highlights** — Progressive \`card\` blocks and semantic \`data-tone\` highlights in Iris responses.`,
+    highlights: [
+      {
+        title: 'Offline-First Tag System',
+        tag: 'Organization',
+        description: 'Per-note tags with delta sync, derived tag index, /tags/:tag filtering, and Iris search.',
+      },
+      {
+        title: 'Mobile Swipe Dock',
+        tag: 'Mobile UX',
+        description: 'Slim bottom navigation dock with Android-safe horizontal swipe gestures and scroll restoration.',
+      },
+      {
+        title: 'Streaming Learning Cards',
+        tag: 'Iris AI',
+        description: 'Incremental streaming cards and semantic colored highlights for clearer explanations.',
+      },
+    ],
+    technicalNotes: [
+      'Added embedded tags with shared normalizeTags utility and compound MongoDB multikey index.',
+      'Reused NoteCard in FolderWorkspace and added per-route scroll restoration in NotesListPanel.',
+      'Added incremental JSON block parser in DynamicCardBlock and data-tone sanitization.',
+      'Added 30-day partial TTL index on finished AgentRun documents.',
+      'Bumped Android versionCode to 6 and versionName to 1.4.0.',
+    ],
+    assets: [
+      {
+        name: 'Notesify.Setup.1.4.0.exe',
+        size: 104500000,
+        sizeFormatted: '99.6 MB',
+        downloadUrl: 'https://github.com/badalsahani20/notesify/releases/download/v1.4.0/Notesify.Setup.1.4.0.exe',
+      },
+      {
+        name: 'Notesify-1.4.0.apk',
+        size: 14816000,
+        sizeFormatted: '14.1 MB',
+        downloadUrl: 'https://github.com/badalsahani20/notesify/releases/download/v1.4.0/Notesify-1.4.0.apk',
+      },
+    ],
+  },
+  {
     id: 393900000,
     version: 'v1.3.5',
     tagName: 'v1.3.5',

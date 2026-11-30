@@ -13,7 +13,6 @@ import type { WebCitation } from "@/components/ai/types";
 import { CitationsContext } from "@/context/CitationsContext";
 import { linkifyCitations } from "@/utils/linkifyCitations";
 import { sanitizeStream } from "@/utils/streamSanitizer";
-import { normalizeIrisDirectives } from "@/utils/irisMarkdown";
 
 interface IrisMessageBodyProps {
   segments: IrisSegment[];
@@ -92,12 +91,6 @@ const StreamingMessageText = React.memo(({ text }: { text: string }) => {
 
   // Catch unclosed mermaid blocks while streaming so diagrams don't fail midway
   const contentToStream = React.useMemo(() => catchUnclosedMermaid(linkified), [linkified]);
-
-  // Once a complete semantic directive arrives, use the canonical renderer so
-  // the callout/table is interactive and visually identical to the final state.
-  if (linkified.includes(":::") && normalizeIrisDirectives(linkified) !== linkified) {
-    return <IrisMarkdownRenderer content={linkified} isStreaming />;
-  }
 
   return (
     <Streamdown

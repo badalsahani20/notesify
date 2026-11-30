@@ -4,6 +4,27 @@ Detailed release history for Notesify. For the product overview, see the [README
 
 ---
 
+## What's New in v1.4.0
+
+### Offline-First Tag System
+- Tags are stored directly on each note (`tags: string[]`) with Dexie persistence, offline edits, and delta sync without a separate collection.
+- Shared backend and frontend `normalizeTags` helpers trim input, strip leading `#`, collapse whitespace, lowercase, dedupe, and enforce a 3-tag cap, paired with autosave-safe partial update guards.
+- Added an inline `#tag` editor input (`Add tag` in `⋯`), clickable `#tag` chips on `NoteCard` (reused in Notebooks), a `Tags` dropdown in `NotesFilterBar`, `/tags/:tag` routing, a MongoDB compound multikey index, and `tags` filtering in Iris `search_notes`.
+
+### Redesigned UI, Mobile Navigation, and Collapsible Editor Dock
+- Redesigned `NoteCard` (title and star on top, date, 2-line preview, `#tag` chips at the bottom with no empty space on untagged notes), unified `NotesListPanel` headers across desktop and mobile, and reused `NoteCard` inside Notebooks.
+- Reduced `EditorHeader` to a single row by moving `Add tag` and `Move to folder` (with mobile drill-down) into the `⋯` menu, and moving the `#tag` and word-count strip into the reading column.
+- Added the floating bottom `Notes / Notebooks / Iris / +` dock paired with WhatsApp-style horizontal swipe navigation (with Android edge-back gesture guards) and a trimmed `MobileDrawer`.
+- Added a collapsible `[ Aa | Actions | Ask AI ]` pill that expands into the mobile formatting toolbar on tap, plus per-route scroll-position restoration in `NotesListPanel`.
+- Updated dark-mode surfaces to warm graphite tones (`#171615`), paper-stone headings (`#d6d3cc`), and a compact grouped Notebooks list with live filtering.
+
+### Iris Streaming Cards, Colored Highlights, and Maintenance
+- Added `DynamicCardBlock` with an incremental JSON parser that renders `text`, `kv`, `steps`, `columns`, and `callout` blocks live as they stream.
+- Added `<span data-tone="...">` and `<mark data-tone="...">` support in Iris prose and cards across light and dark themes.
+- Clamped reasoning effort to `"minimal"` on `z-ai/glm-5.3-flash`, added specific note titles when Iris reads a note, and added a 30-day partial TTL index on finished `AgentRun` records.
+
+---
+
 ## 🚀 What's New in v1.3.6
 
 ### 📱 Universal Android Compatibility & V1/V2 Dual-Signing (`Notesify-1.3.6.apk`)

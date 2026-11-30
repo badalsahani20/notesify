@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useCallback, useEffect, useState } from "react";
-import { Archive, RotateCcw, Star, Trash2, X, MoreVertical, AlertTriangle, FileDown } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Archive, RotateCcw, Star, Trash2, X, MoreHorizontal, AlertTriangle, FileDown } from "lucide-react";
 import { stripHtml } from "@/utils/stripHtml";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
@@ -46,6 +47,7 @@ const NoteCard = ({
 }: NoteCardProps) => {
   const preview = useMemo(() => stripHtml(note.content || ""), [note.content]);
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -121,6 +123,63 @@ const NoteCard = ({
     }
   };
 
+  const hasTags = (note.tags?.length ?? 0) > 0;
+
+  const actionsMenu = isTrashView ? (
+    <div className="flex items-center gap-1">
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          onRestore?.(note._id);
+        }}
+        className="note-row-delete text-green-500 hover:text-green-400"
+        aria-label="Restore note"
+      >
+        <RotateCcw size={14} />
+      </button>
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          onPermanentDelete?.(note._id);
+        }}
+        className="note-row-delete text-red-500 hover:text-red-400"
+        aria-label="Permanently delete note"
+      >
+        <X size={14} />
+      </button>
+    </div>
+  ) : (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          onClick={(e) => e.stopPropagation()}
+          className="cursor-pointer note-row-delete sm:opacity-60 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity p-1 hover:bg-[var(--surface-ghost)] rounded-md text-[var(--muted-text)] hover:text-[var(--text-strong)] touch-manipulation"
+          aria-label="More actions"
+        >
+          <MoreHorizontal size={16} />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-40" onClick={(e) => e.stopPropagation()}>
+        <DropdownMenuItem className="cursor-pointer" onClick={handleExport} disabled={isExporting}>
+          <FileDown size={14} className="mr-2" />
+          {isExporting ? "Exporting..." : "Export as PDF"}
+        </DropdownMenuItem>
+        <DropdownMenuItem className="cursor-pointer" onClick={() => onToggleArchive?.(note._id)}>
+          <Archive size={14} className="mr-2" />
+          {isArchiveView ? "Unarchive" : "Archive"}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => onDelete?.(note._id)} className="text-red-500 focus:text-red-500 cursor-pointer">
+          <Trash2 size={14} className="mr-2" />
+          Delete
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
   return (
     <article
       onClick={onClick}
@@ -143,103 +202,85 @@ const NoteCard = ({
         isTrashView && "cursor-default opacity-80"
       )}
     >
-      <div className="flex min-w-0 flex-1 gap-3 cursor-pointer">
-        {/* Star / favorite button — hidden in trash view */}
-        {!isTrashView && (
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              onTogglePin?.(note._id);
-            }}
-            className="transition focus:outline-none cursor-pointer"
-            aria-label={note.pinned ? "Unfavorite note" : "Favorite note"}
-          >
-            <div
-              className={cn(
-                "flex items-center justify-center rounded-full p-1 transition-all duration-300 hover:scale-110 active:scale-90", 
-                note.pinned ? "hover:bg-amber-500/20 text-amber-500" : "hover:bg-gray-500/20 text-[var(--muted-text)] hover:text-[var(--text-strong)]"
-              )}
-            >
-              <Star size={16} fill={note.pinned ? "currentColor" : "none"} strokeWidth={note.pinned ? 2 : 1.5} />
-            </div>
-          </button>
-        )}
+      <div className="flex w-full min-w-0 flex-col gap-1">
+        {/* Row 1: Title (left, clamped) + Star (right) */}
+        <div className="flex w-full items-start justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+            <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--text-strong)]">
+              {note.title || "Untitled note"}
+            </h3>
+            {note.isConflicted && (
+              <span className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center gap-1">
+                <AlertTriangle size={10} /> Conflict
+              </span>
+            )}
+          </div>
 
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-1.5 min-w-0 truncate">
-              <h3 className="truncate text-sm font-semibold text-[var(--text-strong)]">{note.title || "Untitled note"}</h3>
-              {note.isConflicted && (
-                <span className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center gap-1">
-                  <AlertTriangle size={10} /> Conflict
+          <div className="flex items-center gap-0.5 shrink-0 -mr-1 -mt-0.5">
+            {!hasTags && actionsMenu}
+            {!isTrashView && (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onTogglePin?.(note._id);
+                }}
+                className="shrink-0 transition focus:outline-none cursor-pointer touch-manipulation"
+                aria-label={note.pinned ? "Unfavorite note" : "Favorite note"}
+              >
+                <div
+                  className={cn(
+                    "flex items-center justify-center rounded-full p-1 transition-all duration-200 hover:scale-110 active:scale-90",
+                    note.pinned
+                      ? "hover:bg-amber-500/20 text-amber-500"
+                      : "hover:bg-[var(--surface-ghost)] text-[var(--muted-text)] hover:text-[var(--text-strong)]"
+                  )}
+                >
+                  <Star size={15} fill={note.pinned ? "currentColor" : "none"} strokeWidth={note.pinned ? 2 : 1.5} />
+                </div>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Row 2: Updated date */}
+        <div className="text-xs text-[var(--muted-text)] leading-none">
+          {getRelativeUpdatedLabel(note.updatedAt, stableNow)}
+        </div>
+
+        {/* Row 3: Snippet preview */}
+        <p className="mt-0.5 line-clamp-2 text-[13px] leading-5 text-[var(--muted-text)]">
+          {preview || "No content yet."}
+        </p>
+
+        {/* Row 4: Tag chips (left) + Actions (bottom-right) — hidden completely when note has no tags */}
+        {hasTags && (
+          <div className="mt-0.5 flex w-full items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1 min-w-0 flex-1">
+              {(note.tags ?? []).slice(0, 3).map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(`/tags/${encodeURIComponent(tag)}`);
+                  }}
+                  className="inline-flex items-center rounded-full border border-[var(--divider)] bg-[var(--surface-ghost)] px-2 py-0.5 text-[11px] leading-tight text-[var(--muted-text)] hover:text-[var(--text-strong)] hover:border-[color-mix(in_srgb,var(--accent-strong)_28%,var(--divider))] transition-colors truncate max-w-[120px] cursor-pointer touch-manipulation"
+                >
+                  #{tag}
+                </button>
+              ))}
+              {(note.tags?.length ?? 0) > 3 && (
+                <span className="text-[11px] text-[var(--muted-text)] px-1">
+                  +{(note.tags?.length ?? 0) - 3}
                 </span>
               )}
             </div>
-            <span className="shrink-0 text-xs text-[var(--muted-text)]">{getRelativeUpdatedLabel(note.updatedAt, stableNow)}</span>
-          </div>
 
-          <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-[var(--muted-text)]">
-            {preview || "No content yet."}
-          </p>
-        </div>
-      </div>
-
-      {/* Action buttons */}
-      <div className="flex shrink-0 items-center">
-        {isTrashView ? (
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                onRestore?.(note._id);
-              }}
-              className="note-row-delete text-green-500 hover:text-green-400"
-              aria-label="Restore note"
-            >
-              <RotateCcw size={14} />
-            </button>
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                onPermanentDelete?.(note._id);
-              }}
-              className="note-row-delete text-red-500 hover:text-red-400"
-              aria-label="Permanently delete note"
-            >
-              <X size={14} />
-            </button>
+            <div className="flex shrink-0 items-center ml-auto">
+              {actionsMenu}
+            </div>
           </div>
-        ) : (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                onClick={(e) => e.stopPropagation()}
-                className="cursor-pointer note-row-delete opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity p-1.5 hover:bg-[var(--surface-ghost)] rounded-md text-[var(--muted-text)] hover:text-[var(--text-strong)]"
-                aria-label="More actions"
-              >
-                <MoreVertical size={16} />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-40" onClick={(e) => e.stopPropagation()}>
-              <DropdownMenuItem className="cursor-pointer" onClick={handleExport} disabled={isExporting}>
-                <FileDown size={14} className="mr-2" />
-                {isExporting ? "Exporting..." : "Export as PDF"}
-              </DropdownMenuItem>
-              <DropdownMenuItem className="cursor-pointer" onClick={() => onToggleArchive?.(note._id)}>
-                <Archive size={14} className="mr-2" />
-                {isArchiveView ? "Unarchive" : "Archive"}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => onDelete?.(note._id)} className="text-red-500 focus:text-red-500 cursor-pointer">
-                <Trash2 size={14} className="mr-2" />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
         )}
       </div>
     </article>
@@ -258,7 +299,8 @@ export default React.memo(NoteCard, (prev, next) => {
     prev.note.title === next.note.title &&
     prev.note.content === next.note.content &&
     prev.note.pinned === next.note.pinned &&
-    prev.note.updatedAt === next.note.updatedAt
+    prev.note.updatedAt === next.note.updatedAt &&
+    prev.note.tags === next.note.tags
   );
 });
 

@@ -34,8 +34,9 @@ export async function createNote(data: {
     content?: string;
     color?: string;
     version?: number;
+    tags?: string[];
 }) {
-    const { _id, folderId = null, folder, title = "Untitled Note", content = "", color, version } = data;
+    const { _id, folderId = null, folder, title = "Untitled Note", content = "", color, version, tags } = data;
     return api.post("/notes/", {
         ...(_id ? { _id } : {}),
         title,
@@ -43,6 +44,7 @@ export async function createNote(data: {
         folder: folderId ?? folder ?? null,
         ...(color ? { color } : {}),
         ...(version !== undefined ? { version } : {}),
+        ...(tags ? { tags } : {}),
     });
 }
 

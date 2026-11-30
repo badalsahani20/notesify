@@ -178,7 +178,7 @@ export const flipArchiveStatus = async (noteId, userId, clientVersion) => {
     return { updatedNote };
 }
 
-export const searchNote = async (userId, query, folderId = null) => {
+export const searchNote = async (userId, query, folderId = null, tags = []) => {
     const baseFilter = {
         user: userId,
         isDeleted: { $ne: true },
@@ -189,9 +189,14 @@ export const searchNote = async (userId, query, folderId = null) => {
         baseFilter.folder = folderId;
     }
 
+    if (Array.isArray(tags) && tags.length > 0) {
+        baseFilter.tags = { $all: tags };
+    }
+
     // Escape regex special characters so queries like "C++", "(notes)", "[todo]" don't break RegExp
     const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const searchRegex = new RegExp(escapedQuery, 'i');
+    const normalizedTagQuery = query.trim().replace(/^#+/, "").toLowerCase();
 
     // 1. Try high-performance full-text index first if available
     try {
@@ -201,13 +206,25 @@ export const searchNote = async (userId, query, folderId = null) => {
             $text: { $search: query }
         };
 
-        const notes = await Notes.find(textFilter)
-            .select({ score: { $meta: "textScore" } })
-            .sort({ score: { $meta: "textScore" } });
+        const [textNotes, taggedNotes] = await Promise.all([
+            Notes.find(textFilter).select({ score: { $meta: "textScore" }, embedding: 0 }).sort({ score: { $meta: textScore }}),
+            normalizedTagQuery ? Notes.find({ ...baseFilter, tags: normalizedTagQuery }).select("-embedding").limit(20) : [],
+        ]);
 
-        if (notes && notes.length > 0) {
-            return notes;
-        }
+        const seen = new Set();
+        const merged = [];
+        
+        for (const n of [...textNotes, ...taggedNotes]) {
+        const id = String(n._id);
+        if (seen.has(id)) continue;
+        seen.add(id);
+        merged.push(n);
+
+        if (merged.length > 0) {
+        return merged;
+    }
+    }
+        
     } catch (err) {
         // Log diagnostic warning and gracefully recover via regex search below
         console.warn("⚠️ [NotesService] Full-text index unavailable or rejected, using regex fallback:", err.message);
@@ -218,9 +235,10 @@ export const searchNote = async (userId, query, folderId = null) => {
         ...baseFilter,
         $or: [
             { title: { $regex: searchRegex } },
-            { content: { $regex: searchRegex } }
+            { content: { $regex: searchRegex } },
+            { tags: { $regex: searchRegex } }
         ]
-    }).sort({ updatedAt: -1 });
+    }).select("-embedding").sort({ updatedAt: -1 });
 };
 
 export const permanentlyRemoveNote = async (noteId, userId) => {
@@ -329,4 +347,4 @@ export const getNoteContentForUser = async (noteId, userId) => {
     version: note.version ?? 1,
     content: stripHtml(note.content),
   };
-};
+};

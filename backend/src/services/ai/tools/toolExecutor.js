@@ -2,6 +2,7 @@ import { getNoteContentForUser, searchNote, findNotesById, removeNote, createNew
 import { saveMemoryWithStatus, searchMemories } from "../../memoryService.js";
 import { stripHtml } from "../../../utils/stripHtml.js";
 import { sanitizeNoteHtml } from "../../../utils/sanitizeNoteHtml.js";
+import { normalizeTags } from "../../../utils/normalizeTags.js";
 import { ensureBlockHtml } from "../../../utils/noteContentHtml.js";
 import { redis } from "../../../../config/redis.js";
 import { searchWeb } from "../search/searchAdapter.js";
@@ -170,7 +171,10 @@ export class ToolExecutor {
       }
 
       try {
-        const rawNotes = await searchNote(userId, args.query.trim());
+        const tags = Array.isArray(args?.tags) ? normalizeTags(args.tags) : [];
+        const rawNotes = tags.length > 0
+          ? await searchNote(userId, args.query.trim(), undefined, tags)
+          : await searchNote(userId, args.query.trim());
         if(!rawNotes || rawNotes.length === 0) {
           return { count: 0, message: `No notes found matching "${args.query}".` };
         }
@@ -184,6 +188,7 @@ export class ToolExecutor {
             title: note.title || "Untitled",
             snippet,
             updatedAt: note.updatedAt,
+            ...(Array.isArray(note.tags) && note.tags.length > 0 ? { tags: note.tags } : {}),
           };
         });
 

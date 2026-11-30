@@ -4,6 +4,32 @@ import MarkdownWritingBlock from "@/components/chat/MarkdownWritingBlock";
 import { Source, SourceTrigger, SourceContent } from "@/components/ui/source";
 import { CitationsContext } from "@/context/CitationsContext";
 
+const TONE_TEXT_CLASS: Record<string, string> = {
+  amber: "text-amber-700 dark:text-amber-300",
+  yellow: "text-amber-700 dark:text-amber-300",
+  emerald: "text-emerald-700 dark:text-emerald-300",
+  green: "text-emerald-700 dark:text-emerald-300",
+  sky: "text-sky-700 dark:text-sky-300",
+  blue: "text-sky-700 dark:text-sky-300",
+  violet: "text-violet-700 dark:text-violet-300",
+  purple: "text-violet-700 dark:text-violet-300",
+  rose: "text-rose-700 dark:text-rose-300",
+  red: "text-rose-700 dark:text-rose-300",
+};
+
+const TONE_MARK_CLASS: Record<string, string> = {
+  amber: "bg-amber-500/15 text-amber-800 dark:text-amber-200 px-1 py-0.5 rounded",
+  yellow: "bg-amber-500/15 text-amber-800 dark:text-amber-200 px-1 py-0.5 rounded",
+  emerald: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 px-1 py-0.5 rounded",
+  green: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 px-1 py-0.5 rounded",
+  sky: "bg-sky-500/15 text-sky-800 dark:text-sky-200 px-1 py-0.5 rounded",
+  blue: "bg-sky-500/15 text-sky-800 dark:text-sky-200 px-1 py-0.5 rounded",
+  violet: "bg-violet-500/15 text-violet-800 dark:text-violet-200 px-1 py-0.5 rounded",
+  purple: "bg-violet-500/15 text-violet-800 dark:text-violet-200 px-1 py-0.5 rounded",
+  rose: "bg-rose-500/15 text-rose-800 dark:text-rose-200 px-1 py-0.5 rounded",
+  red: "bg-rose-500/15 text-rose-800 dark:text-rose-200 px-1 py-0.5 rounded",
+};
+
 export const MarkdownLink = ({ href, children, ...props }: any) => {
   const citations = useContext(CitationsContext);
   if (!href) return <a {...props}>{children}</a>;
@@ -73,6 +99,24 @@ export const sharedMarkdownComponents = (isStreaming = false) => ({
     return <>{children}</>;
   },
   a: MarkdownLink,
+  span({ children, className, ...props }: any) {
+    const tone = String(props["data-tone"] || props["data-color"] || "").toLowerCase();
+    const toneClass = TONE_TEXT_CLASS[tone];
+    return (
+      <span className={toneClass ? `${toneClass} ${className || ""}`.trim() : className} {...props}>
+        {children}
+      </span>
+    );
+  },
+  mark({ children, className, ...props }: any) {
+    const tone = String(props["data-tone"] || props["data-color"] || "amber").toLowerCase();
+    const toneClass = TONE_MARK_CLASS[tone] || TONE_MARK_CLASS.amber;
+    return (
+      <mark className={`${toneClass} ${className || ""}`.trim()} {...props}>
+        {children}
+      </mark>
+    );
+  },
   table({ children, ...props }: any) {
     return (
       <div className="tableWrapper">

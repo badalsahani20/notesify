@@ -4,6 +4,8 @@ import FoldersPanel from "./folders/FolderPanel";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import AppHeader from "./header/AppHeader";
 import MobileDrawer from "./header/MobileDrawer";
+import { MobileNavDock } from "./header/MobileNavDock";
+import { useSwipeTabNav } from "@/hooks/ui/useSwipeTabNav";
 import AppLayout from "./AppLayout";
 import { useNotesLayout } from "@/hooks/notes/useNotesLayout";
 import ActivityBar from "./header/SideBar";
@@ -67,6 +69,9 @@ const MainLayout = ({ middlePanel }: Pops) => {
 
   const location = useLocation();
   const navigate = useNavigate();
+  const swipeHandlers = useSwipeTabNav({
+    enabled: isMobile && !isNoteEditor && !isMobileDrawerOpen,
+  });
 
   useEffect(() => {
     // Check for updates 4 seconds after mount to keep startup instant
@@ -155,7 +160,11 @@ const MainLayout = ({ middlePanel }: Pops) => {
   };
 
   return (
-    <>
+    <div
+      className="h-full w-full"
+      onTouchStart={swipeHandlers.onTouchStart}
+      onTouchEnd={swipeHandlers.onTouchEnd}
+    >
       <AppLayout
         showGlobalHeader={showGlobalHeader}
         showFoldersPanel={showFoldersPanel}
@@ -197,6 +206,9 @@ const MainLayout = ({ middlePanel }: Pops) => {
       {canOpenMobileDrawer && (
         <MobileDrawer open={isMobileDrawerOpen} onClose={() => setMobileDrawerOpen(false)} />
       )}
+      {isMobile && !isNoteEditor && !location.pathname.startsWith("/chat") && (
+        <MobileNavDock />
+      )}
       {isWhatsNewOpen && (
         <Suspense fallback={null}>
           <WhatsNewModal isOpen={isWhatsNewOpen} onDismiss={dismissWhatsNew} />
@@ -208,7 +220,7 @@ const MainLayout = ({ middlePanel }: Pops) => {
         </Suspense>
       )}
       <DesktopUpdateToast />
-    </>
+    </div>
   );
 };
 

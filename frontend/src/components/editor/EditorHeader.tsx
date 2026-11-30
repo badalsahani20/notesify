@@ -1,6 +1,6 @@
 import React from "react";
 import type { Editor } from "@tiptap/react";
-import { Archive, Star, BookOpen, ChevronLeft, Share2, MoreHorizontal, Loader2, ChevronDown, Check, FileText, Search, X, FileDown } from "lucide-react";
+import { Archive, Star, BookOpen, ChevronLeft, Share2, MoreHorizontal, Loader2, ChevronDown, Check, FileText, Search, X, FileDown, Hash, FolderInput } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import type { AiAction } from "@/components/ai/types";
@@ -18,9 +18,13 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { isDesktopApp } from "@/lib/desktop";
+import { MAX_TAGS } from "@/utils/normalizeTags";
 
 type EditorHeaderProps = {
   note: Note;
@@ -45,6 +49,7 @@ type EditorHeaderProps = {
   loadingAction?: AiAction | null;
   onRunAction?: (action: AiAction) => Promise<void>;
   onClose?: () => void;
+  onAddTag?: () => void;
 };
 
 
@@ -72,6 +77,7 @@ const EditorHeader = ({
   isSaving,
   loadingAction,
   onClose,
+  onAddTag,
 }: EditorHeaderProps) => {
 
   const navigate = useNavigate();
@@ -79,6 +85,8 @@ const EditorHeader = ({
   const [searchNoteQuery, setSearchNoteQuery] = React.useState("");
   const [isExportingPdf, setIsExportingPdf] = React.useState(false);
   const [exportProgressText, setExportProgressText] = React.useState("");
+  const [isMobileMoveOpen, setIsMobileMoveOpen] = React.useState(false);
+  const pendingAddTagRef = React.useRef(false);
 
   const handleExportPdf = async () => {
     if (isExportingPdf || !note) return;
@@ -313,6 +321,8 @@ const EditorHeader = ({
         </div>
 
         <div className="editor-meta-stack">
+          <EditorStats editor={editor} isSaving={isSaving} variant="sync-only" />
+
           {/* Study button — desktop only */}
           {!isMobile && (
             <button
@@ -357,11 +367,11 @@ const EditorHeader = ({
 
           {/* Unified expandable menu (Star, Archive, Share) for all screens */}
           <div>
-            <DropdownMenu>
+            <DropdownMenu onOpenChange={(open) => { if (!open) setIsMobileMoveOpen(false); }}>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="editor-star-toggle flex items-center justify-center rounded-lg p-1.5 hover:bg-white/5 active:bg-white/10 transition-colors"
+                  className="flex items-center justify-center rounded-lg p-1.5 text-[var(--muted-text)] hover:text-[var(--text-strong)] hover:bg-[var(--surface-ghost)] active:bg-[var(--accent-soft)] transition-colors cursor-pointer"
                   aria-label="More actions"
                 >
                   <MoreHorizontal size={16} />
@@ -369,8 +379,67 @@ const EditorHeader = ({
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
-                className="w-48 bg-[var(--panel-bg-strong)] border-[var(--divider)] text-[var(--text-strong)] shadow-[0_8px_30px_rgba(0,0,0,0.25)]"
+                onCloseAutoFocus={(e) => {
+                  if (pendingAddTagRef.current) {
+                    e.preventDefault();
+                    pendingAddTagRef.current = false;
+                    onAddTag?.();
+                  }
+                }}
+                className="w-52 max-h-72 overflow-y-auto custom-scrollbar bg-[var(--panel-bg-strong)] border-[var(--divider)] text-[var(--text-strong)] shadow-[0_8px_30px_rgba(0,0,0,0.25)]"
               >
+                {isMobile && isMobileMoveOpen ? (
+                  <>
+                    <DropdownMenuItem
+                      onSelect={(e) => {
+                        e.preventDefault();
+                        setIsMobileMoveOpen(false);
+                      }}
+                      className="cursor-pointer text-xs font-medium text-[var(--muted-text)] focus:bg-[var(--surface-ghost)] focus:text-[var(--text-strong)] gap-2"
+                    >
+                      <ChevronLeft size={14} />
+                      <span>Back</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator className="bg-[var(--divider)]" />
+                    <DropdownMenuItem
+                      onSelect={() => handleSelectFolder(null)}
+                      className="cursor-pointer text-[13px] text-[var(--text-main)] focus:bg-[var(--surface-ghost)] focus:text-[var(--text-strong)] flex items-center justify-between gap-2"
+                    >
+                      <div className="flex items-center gap-2 truncate">
+                        <FileText size={14} className="opacity-60 shrink-0" />
+                        <span className="truncate">All Notes</span>
+                      </div>
+                      {!currentFolderId && <Check size={14} className="text-[var(--accent-strong)] shrink-0" />}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator className="bg-[var(--divider)]" />
+                    {folders.map((f) => {
+                      const Icon = getFolderIcon(f.name);
+                      const isSelected = currentFolderId === f._id;
+                      return (
+                        <DropdownMenuItem
+                          key={f._id}
+                          onSelect={() => handleSelectFolder(f._id)}
+                          className="cursor-pointer text-[13px] text-[var(--text-main)] focus:bg-[var(--surface-ghost)] focus:text-[var(--text-strong)] flex items-center justify-between gap-2"
+                        >
+                          <div className="flex items-center gap-2 truncate">
+                            <span
+                              className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-white/10"
+                              style={{
+                                backgroundColor: `${getFolderColor(f.color)}22`,
+                                color: getFolderColor(f.color),
+                              }}
+                            >
+                              <Icon size={12} />
+                            </span>
+                            <span className="truncate">{f.name}</span>
+                          </div>
+                          {isSelected && <Check size={14} className="text-[var(--accent-strong)] shrink-0" />}
+                        </DropdownMenuItem>
+                      );
+                    })}
+                  </>
+                ) : (
+                  <>
                 <DropdownMenuItem
                   onSelect={() => setIsShareOpen(true)}
                   onClick={() => setIsShareOpen(true)}
@@ -398,6 +467,86 @@ const EditorHeader = ({
 
                 <DropdownMenuSeparator className="bg-[var(--divider)]" />
 
+                {onAddTag && note._id !== "new" && (
+                  <DropdownMenuItem
+                    disabled={(note.tags?.length ?? 0) >= MAX_TAGS}
+                    onSelect={() => {
+                      pendingAddTagRef.current = true;
+                    }}
+                    className="cursor-pointer text-[13px] text-[var(--text-main)] focus:bg-[var(--surface-ghost)] focus:text-[var(--text-strong)] gap-2.5"
+                  >
+                    <Hash size={14} className="opacity-60" />
+                    Add tag
+                  </DropdownMenuItem>
+                )}
+
+                {note && note._id !== "new" && (
+                  isMobile ? (
+                    <DropdownMenuItem
+                      disabled={isMovingFolder}
+                      onSelect={(e) => {
+                        e.preventDefault();
+                        setIsMobileMoveOpen(true);
+                      }}
+                      className="cursor-pointer text-[13px] text-[var(--text-main)] focus:bg-[var(--surface-ghost)] focus:text-[var(--text-strong)] justify-between gap-2.5"
+                    >
+                      <span className="flex items-center gap-2.5 truncate">
+                        <FolderInput size={14} className="opacity-60 shrink-0" />
+                        <span className="truncate">Move to folder</span>
+                      </span>
+                      <ChevronDown size={13} className="opacity-50 -rotate-90 shrink-0" />
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuSub>
+                      <DropdownMenuSubTrigger
+                        disabled={isMovingFolder}
+                        className="cursor-pointer text-[13px] text-[var(--text-main)] focus:bg-[var(--surface-ghost)] focus:text-[var(--text-strong)] gap-2.5"
+                      >
+                        <FolderInput size={14} className="opacity-60" />
+                        <span className="truncate">Move to folder</span>
+                      </DropdownMenuSubTrigger>
+                      <DropdownMenuSubContent className="w-52 bg-[var(--panel-bg-strong)] border-[var(--divider)] text-[var(--text-strong)] shadow-[0_8px_30px_rgba(0,0,0,0.3)] max-h-64 overflow-y-auto custom-scrollbar">
+                        <DropdownMenuItem
+                          onSelect={() => handleSelectFolder(null)}
+                          className="cursor-pointer text-[13px] text-[var(--text-main)] focus:bg-[var(--surface-ghost)] focus:text-[var(--text-strong)] flex items-center justify-between gap-2"
+                        >
+                          <div className="flex items-center gap-2 truncate">
+                            <FileText size={14} className="opacity-60 shrink-0" />
+                            <span className="truncate">All Notes</span>
+                          </div>
+                          {!currentFolderId && <Check size={14} className="text-[var(--accent-strong)] shrink-0" />}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator className="bg-[var(--divider)]" />
+                        {folders.map((f) => {
+                          const Icon = getFolderIcon(f.name);
+                          const isSelected = currentFolderId === f._id;
+                          return (
+                            <DropdownMenuItem
+                              key={f._id}
+                              onSelect={() => handleSelectFolder(f._id)}
+                              className="cursor-pointer text-[13px] text-[var(--text-main)] focus:bg-[var(--surface-ghost)] focus:text-[var(--text-strong)] flex items-center justify-between gap-2"
+                            >
+                              <div className="flex items-center gap-2 truncate">
+                                <span
+                                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-white/10"
+                                  style={{
+                                    backgroundColor: `${getFolderColor(f.color)}22`,
+                                    color: getFolderColor(f.color),
+                                  }}
+                                >
+                                  <Icon size={12} />
+                                </span>
+                                <span className="truncate">{f.name}</span>
+                              </div>
+                              {isSelected && <Check size={14} className="text-[var(--accent-strong)] shrink-0" />}
+                            </DropdownMenuItem>
+                          );
+                        })}
+                      </DropdownMenuSubContent>
+                    </DropdownMenuSub>
+                  )
+                )}
+
                 <DropdownMenuItem
                   onSelect={() => onTogglePin(note._id)}
                   onClick={() => onTogglePin(note._id)}
@@ -419,90 +568,12 @@ const EditorHeader = ({
                   <Archive size={14} className={note.isArchived ? "text-[var(--accent-strong)]" : "opacity-40"} />
                   {note.isArchived ? "Unarchive" : "Archive note"}
                 </DropdownMenuItem>
+                  </>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-
-          {/* Close Note Button */}
-          <button
-            type="button"
-            onClick={handleClose}
-            className="editor-star-toggle flex items-center justify-center rounded-lg p-1.5 text-[var(--muted-text)] hover:text-[var(--text-strong)] hover:bg-white/5 active:bg-white/10 transition-colors cursor-pointer"
-            aria-label="Close note (Esc)"
-            title="Close note (Esc)"
-          >
-            <X size={16} />
-          </button>
         </div>
-      </div>
-
-      <div className="editor-title-meta">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild disabled={!note || note._id === "new" || isMovingFolder}>
-            <button
-              type="button"
-              className="editor-folder-label flex items-center gap-1.5 leading-none px-2 py-1 -ml-2 rounded-md hover:bg-white/5 active:bg-white/10 transition-colors border border-transparent hover:border-white/10 cursor-pointer disabled:cursor-default disabled:hover:bg-transparent"
-              aria-label="Change note folder"
-            >
-              {currentFolderName === "AI Notes" && (
-                <div className="iris-orb shrink-0" style={{ width: "10px", height: "10px", borderWidth: "1px", boxShadow: "none" }} />
-              )}
-              <span className="truncate max-w-[180px] font-medium text-[var(--muted-text)] hover:text-[var(--text-strong)]">
-                {currentFolderName}
-              </span>
-              {note && note._id !== "new" && (
-                <ChevronDown size={13} className="text-[var(--muted-text)] opacity-70 shrink-0" />
-              )}
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="start"
-            className="w-56 bg-[var(--panel-bg-strong)] border-[var(--divider)] text-[var(--text-strong)] shadow-[0_8px_30px_rgba(0,0,0,0.3)] max-h-64 overflow-y-auto custom-scrollbar"
-          >
-            <div className="px-2 py-1.5 text-[11px] font-medium text-[var(--muted-text)] uppercase tracking-wider">
-              Move to folder
-            </div>
-            <DropdownMenuItem
-              onSelect={() => handleSelectFolder(null)}
-              className="cursor-pointer text-[13px] text-[var(--text-main)] focus:bg-[var(--surface-ghost)] focus:text-[var(--text-strong)] flex items-center justify-between gap-2"
-            >
-              <div className="flex items-center gap-2 truncate">
-                <FileText size={14} className="opacity-60 shrink-0" />
-                <span className="truncate">All Notes</span>
-              </div>
-              {!currentFolderId && <Check size={14} className="text-[var(--accent-strong)] shrink-0" />}
-            </DropdownMenuItem>
-
-            <DropdownMenuSeparator className="bg-[var(--divider)]" />
-
-            {folders.map((f) => {
-              const Icon = getFolderIcon(f.name);
-              const isSelected = currentFolderId === f._id;
-              return (
-                <DropdownMenuItem
-                  key={f._id}
-                  onSelect={() => handleSelectFolder(f._id)}
-                  className="cursor-pointer text-[13px] text-[var(--text-main)] focus:bg-[var(--surface-ghost)] focus:text-[var(--text-strong)] flex items-center justify-between gap-2"
-                >
-                  <div className="flex items-center gap-2 truncate">
-                    <span
-                      className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-white/10"
-                      style={{
-                        backgroundColor: `${getFolderColor(f.color)}22`,
-                        color: getFolderColor(f.color),
-                      }}
-                    >
-                      <Icon size={12} />
-                    </span>
-                    <span className="truncate">{f.name}</span>
-                  </div>
-                  {isSelected && <Check size={14} className="text-[var(--accent-strong)] shrink-0" />}
-                </DropdownMenuItem>
-              );
-            })}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <EditorStats editor={editor} isSaving={isSaving} />
       </div>
 
       <ShareModal

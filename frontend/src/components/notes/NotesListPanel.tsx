@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Clock, ArrowDownAz, ListFilter } from "lucide-react";
@@ -7,7 +7,9 @@ import FolderCard from "../folders/FolderCard";
 import NoteDeleteDialog, { SKIP_NOTE_DELETE_CONFIRM_KEY } from "@/components/notes/NoteDeleteDialog";
 import NotesPanelHeader from "@/components/notes/NotesPanelHeader";
 import NotesPanelSearch from "@/components/notes/NotesPanelSearch";
+import { NotesFilterBar } from "@/components/notes/NotesFilterBar";
 import { useNotesFilter } from "@/hooks/notes/useNotesFilter";
+import { useTagIndex } from "@/hooks/notes/useTagIndex";
 import { useFolderStore } from "@/store/useFolderStore";
 import { useNoteStore, type Note, type TrashFolder } from "@/store/useNoteStore";
 import { NotesListSkeleton } from "@/components/ui/notesListSkeleton";
@@ -41,6 +43,7 @@ const isRenderableNote = (value: unknown): value is Note => {
 // Preserves the rendered list window across navigation so returning to the list
 // doesn't flash/collapse back to a small slice of notes.
 let rememberedRenderLimit = 35;
+const rememberedScrollPositions = new Map<string, number>();
 
 const NotesListPanel = () => {
   const { searchQuery, setSearchQuery } = useNoteStore();
@@ -66,6 +69,7 @@ const NotesListPanel = () => {
 
   const [pendingDeleteNoteId, setPendingDeleteNoteId] = useState<string | null>(null);
   const [sortOrder, setSortOrder] = useState<"updatedAt" | "title">("updatedAt");
+  const [isRecentView, setIsRecentView] = useState(false);
 
   const isTrashRoute = location.pathname.startsWith("/trash");
   const isArchiveRoute = location.pathname.startsWith("/archive");
@@ -89,17 +93,29 @@ const NotesListPanel = () => {
   };
 
   const safeNotes = queryNotes.filter(isRenderableNote);
-
+  const { sorted: tagEntries } = useTagIndex(safeNotes);
   const {
     filteredNotes,
     panelTitle,
     breadcrumbRoot,
     currentFolderName,
     isFavoritesRoute,
+    isTagsRoute,
+    activeTag,
   } = useNotesFilter(safeNotes, folders, searchQuery, trash, archivedNotes);
 
   const processedNotes = useMemo(() => {
     const notes = [...filteredNotes];
+
+    if (isRecentView && !isFavoritesRoute && !isTrashRoute && !isArchiveRoute) {
+      const getActivityTime = (n: Note) =>
+        Math.max(
+          new Date(n.updatedAt || 0).getTime(),
+          n.lastAccessedAt ? new Date(n.lastAccessedAt).getTime() : 0
+        );
+      notes.sort((a, b) => getActivityTime(b) - getActivityTime(a));
+      return notes.slice(0, 20);
+    }
 
     // Favorited first, then by sortOrder
     notes.sort((a, b) => {
@@ -113,7 +129,7 @@ const NotesListPanel = () => {
     });
 
     return notes;
-  }, [filteredNotes, sortOrder]);
+  }, [filteredNotes, sortOrder, isRecentView, isFavoritesRoute, isTrashRoute, isArchiveRoute]);
 
   const isInitialNotesLoad = isTrashRoute
     ? isTrashLoading
@@ -136,7 +152,8 @@ const NotesListPanel = () => {
     currentFolderName ||
     isFavoritesRoute ||
     isArchiveRoute ||
-    isTrashRoute
+    isTrashRoute ||
+    isTagsRoute
   );
 
   const filteredTrashFolders = useMemo(() => {
@@ -179,7 +196,17 @@ const NotesListPanel = () => {
       await deleteNoteAsync({ noteId: id, version: noteToDelete.version });
     }
     if (noteId === id) {
-      navigate(folderId ? `/folders/${folderId}` : isArchiveRoute ? "/archive" : isFavoritesRoute ? "/favorites" : "/");
+      navigate(
+        folderId
+          ? `/folders/${folderId}`
+          : isArchiveRoute
+            ? "/archive"
+            : isFavoritesRoute
+              ? "/favorites"
+              : isTagsRoute && activeTag
+                ? `/tags/${encodeURIComponent(activeTag)}`
+                : "/"
+      );
     }
   };
 
@@ -209,6 +236,21 @@ const NotesListPanel = () => {
 
  const [renderLimit, setRenderLimit] = useState(rememberedRenderLimit);
 const notesScrollRafRef = useRef<number | null>(null);
+const notesScrollContainerRef = useRef<HTMLDivElement | null>(null);
+const restoredScrollKeyRef = useRef<string | null>(null);
+const scrollKey = isRecentView ? `${location.pathname}?recent=1` : location.pathname;
+
+useLayoutEffect(() => {
+  if (isInitialNotesLoad) return;
+  if (restoredScrollKeyRef.current === scrollKey) return;
+  const el = notesScrollContainerRef.current;
+  if (!el) return;
+  restoredScrollKeyRef.current = scrollKey;
+  const savedTop = rememberedScrollPositions.get(scrollKey) ?? 0;
+  if (savedTop > 0) {
+    el.scrollTop = savedTop;
+  }
+}, [isInitialNotesLoad, scrollKey]);
 
 // Scroll fires far more often than the list needs to grow. Coalesce to one
 // check per frame and bail out when the limit would not change, otherwise the
@@ -218,6 +260,7 @@ const handleNotesScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
   if (notesScrollRafRef.current !== null) return;
   notesScrollRafRef.current = window.requestAnimationFrame(() => {
     notesScrollRafRef.current = null;
+    rememberedScrollPositions.set(scrollKey, el.scrollTop);
     const { scrollTop, scrollHeight, clientHeight } = el;
     if (scrollHeight - scrollTop - clientHeight >= 200) return;
     setRenderLimit((prev) => {
@@ -227,7 +270,7 @@ const handleNotesScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
       return next;
     });
   });
-}, [processedNotes.length]);
+}, [processedNotes.length, scrollKey]);
 
 useEffect(() => () => {
   if (notesScrollRafRef.current !== null) {
@@ -248,9 +291,11 @@ useEffect(() => () => {
         ? `/archive/note/${id}`
         : isFavoritesRoute
           ? `/favorites/note/${id}`
-          : `/note/${id}`;
+          : isTagsRoute && activeTag
+            ? `/tags/${encodeURIComponent(activeTag)}/note/${id}`
+            : `/note/${id}`;
     navigate(`${basePath}${location.search}`);
-  }, [safeNotes, archivedNotes, trash, folderId, isArchiveRoute, isFavoritesRoute, navigate, location.search]);
+  }, [safeNotes, archivedNotes, trash, folderId, isArchiveRoute, isFavoritesRoute, isTagsRoute, activeTag, navigate, location.search]);
 
   const handleTogglePinStable = useCallback((id: string) => {
     const note = [...safeNotes, ...archivedNotes].find(n => n._id === id);
@@ -290,7 +335,9 @@ useEffect(() => () => {
           ? `/archive/note/${target._id}`
           : isFavoritesRoute
             ? `/favorites/note/${target._id}`
-            : `/note/${target._id}`;
+            : isTagsRoute && activeTag
+              ? `/tags/${encodeURIComponent(activeTag)}/note/${target._id}`
+              : `/note/${target._id}`;
       navigate(`${basePath}${location.search}`);
     };
 
@@ -360,9 +407,22 @@ useEffect(() => () => {
           onQueryChange={setSearchQuery}
           onCreateNote={handleCreateNote}
           isPending={false}
-          onOpenFavorites={() => navigate(isFavoritesRoute ? "/" : "/favorites")}
-          isFavoritesView={isFavoritesRoute}
         />
+
+        {/* Quick filter chips */}
+        {!isTrashRoute && !isArchiveRoute && (
+          <NotesFilterBar
+            isFavoritesRoute={isFavoritesRoute}
+            isRecentView={isRecentView}
+            isTagsRoute={isTagsRoute}
+            activeTag={activeTag}
+            folderId={folderId}
+            tagEntries={tagEntries}
+            onSelectRecent={() => setIsRecentView(true)}
+            onClearRecent={() => setIsRecentView(false)}
+            onResetSort={() => setSortOrder("updatedAt")}
+          />
+        )}
 
         <div className="px-4 mb-2.5 flex items-center justify-between">
           <span className="text-xs font-medium text-[var(--muted-text)]">
@@ -411,7 +471,7 @@ useEffect(() => () => {
           </DropdownMenu>
         </div>
 
-        <div onScroll={handleNotesScroll} className="custom-scrollbar mobile-notes-scroll gpu-scroll flex-1 space-y-3 overflow-y-auto px-3 pb-4">
+        <div ref={notesScrollContainerRef} onScroll={handleNotesScroll} className="custom-scrollbar mobile-notes-scroll gpu-scroll flex-1 space-y-3 overflow-y-auto px-3 pb-4">
           {isInitialNotesLoad ? (
             <NotesListSkeleton />
           ) : shouldShowNotesError ? (

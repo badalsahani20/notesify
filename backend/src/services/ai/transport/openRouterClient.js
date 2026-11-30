@@ -63,10 +63,18 @@ export const executeOpenRouter = async (
     reasoningEffort = includeReasoning.effort.toLowerCase();
   }
 
+  const isReasoningMandatory = modelId === "z-ai/glm-5.3-flash";
+
   if (includeReasoning === false || reasoningEffort === "none") {
-    // Explicitly disable reasoning (e.g. for grammar checking or fast deterministic tasks)
-    bodyPayload.include_reasoning = false;
-    bodyPayload.reasoning = { effort: "none" };
+    if (isReasoningMandatory) {
+      // Reasoning-mandatory endpoints reject effort: "none" with 400; clamp to minimal
+      bodyPayload.include_reasoning = true;
+      bodyPayload.reasoning = { effort: "minimal" };
+    } else {
+      // Explicitly disable reasoning (e.g. for grammar checking or fast deterministic tasks)
+      bodyPayload.include_reasoning = false;
+      bodyPayload.reasoning = { effort: "none" };
+    }
   } else if (reasoningEffort) {
     // OpenRouter standardized effort levels: "minimal" | "low" | "medium" | "high" | "max"
     bodyPayload.include_reasoning = true;

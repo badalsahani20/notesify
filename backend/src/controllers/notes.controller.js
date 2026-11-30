@@ -8,6 +8,7 @@ import { generateTitleFromText } from "../services/title.service.js";
 import Notes from "../models/notes.model.js";
 import { stripHtml } from "../utils/stripHtml.js";
 import { generateEmbedding } from "../services/embeddingService.js";
+import { normalizeTags } from "../utils/normalizeTags.js";
 
 const clearNoteCaches = async (userId) =>
   Promise.all([
@@ -197,13 +198,14 @@ export const syncNotes = catchAsync(async (req, res) => {
 });
 
 export const createNote = catchAsync(async (req, res) => {
-    const { _id, content, title, color, folder, version, createdAt } = req.body;
+    const { _id, content, title, color, folder, version, createdAt, tags } = req.body;
     const note = await NoteService.createNewNote(req.user._id, {
       _id,
       content: sanitizeNoteHtml(content),
       title,
       color,
       folder,
+      tags: normalizeTags(tags),
       version: version ?? 1,
       createdAt,
     });
@@ -242,6 +244,7 @@ export const updateNote = catchAsync(async (req, res) => {
   const finalUpdateData = {
     ...updateData,
     ...(typeof updateData.content === "string" ? { content: sanitizeNoteHtml(updateData.content) } : {}),
+    ...(updateData.tags !== undefined ? { tags: normalizeTags(updateData.tags)} : {}),
   };
   const result = await NoteService.updateNoteWithVersionCheck(
     req.params.id,

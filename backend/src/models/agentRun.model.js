@@ -43,6 +43,13 @@ const agentRunSchema = new mongoose.Schema(
 agentRunSchema.index({ conversationId: 1, createdAt: -1 });
 agentRunSchema.index({ user: 1, createdAt: -1 });
 agentRunSchema.index({ user: 1, status: 1 });
+agentRunSchema.index(
+  { updatedAt: 1 },
+  {
+    expireAfterSeconds: 30 * 24 * 60 * 60,
+    partialFilterExpression: { status: { $in: ["completed", "failed", "cancelled"] } },
+  }
+);
 const AgentRun =
   mongoose.models.AgentRun || mongoose.model("AgentRun", agentRunSchema);
 

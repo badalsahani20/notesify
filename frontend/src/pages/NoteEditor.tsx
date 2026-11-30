@@ -14,6 +14,9 @@ import StudyPanel from "@/components/study/StudyPanel";
 
 import EmptyEditorState from "@/components/editor/EmptyEditorState";
 import EditorHeader from "@/components/editor/EditorHeader";
+import { TagInput } from "@/components/editor/TagInput";
+import { EditorStats } from "@/components/editor/EditorStats";
+import { cn } from "@/lib/utils";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { useMediaQuery } from "@/hooks/ui/useMediaQuery";
 import { useAiChat } from "@/hooks/ai/useAiChat";
@@ -60,6 +63,9 @@ const NoteEditor = () => {
   const { isAiPanelOpen, setAiPanelOpen } = usePanelStore();
   const [isStudyPanelOpen, setStudyPanelOpen] = useState(false);
   const isMobile = useMediaQuery("(max-width: 960px)");
+  const editorWidth = useSettingsStore((s) => s.editorWidth);
+  const [tagAddTrigger, setTagAddTrigger] = useState(0);
+  const [isMobileToolsOpen, setIsMobileToolsOpen] = useState(false);
 
   const { focusModeDefault } = useSettingsStore();
 
@@ -371,6 +377,7 @@ const NoteEditor = () => {
           loadingAction={aiChat.loadingAction}
           onRunAction={aiChat.runAction}
           onClose={handleCloseNote}
+          onAddTag={() => setTagAddTrigger((n) => n + 1)}
         />
 
         {note?._id && note._id !== "new" && (
@@ -380,13 +387,29 @@ const NoteEditor = () => {
         <div
           ref={editorScrollRef}
           onScroll={handleEditorScroll}
-          className="editor-workspace custom-scrollbar gpu-scroll flex-1 overflow-y-auto px-8 pb-8 pt-4"
+          className="editor-workspace custom-scrollbar gpu-scroll flex-1 overflow-y-auto px-4 sm:px-8 pb-8 pt-4"
           style={
             isMobile && keyboardOffset > 0
               ? { paddingBottom: `calc(${keyboardOffset}px + 4.5rem)` }
               : undefined
           }
         >
+          <div
+            className={cn(
+              "mx-auto w-full px-2 mb-2.5 sm:mb-3 flex flex-wrap items-center gap-x-2 gap-y-1",
+              editorWidth === "full"
+                ? "max-w-full"
+                : editorWidth === "wide"
+                  ? "max-w-[64rem]"
+                  : "max-w-[46rem]"
+            )}
+          >
+            <TagInput note={note} addTrigger={tagAddTrigger} />
+            {editorInstance && (
+              <EditorStats editor={editorInstance} isSaving={isSavingNote} variant="stats-only" />
+            )}
+          </div>
+
           <TipTap
             noteId={note?._id}
             content={isNew ? "" : note.content}
@@ -405,11 +428,12 @@ const NoteEditor = () => {
           yOffset={isMobile ? keyboardOffset : 0}
         />
 
-        {editorInstance && (!isMobile || !isAiPanelOpen) && (
+        {editorInstance && (!isMobile || (!isAiPanelOpen && isMobileToolsOpen)) && (
           <EditorToolbar
             editor={editorInstance}
             isMobile={isMobile}
             yOffset={isMobile ? keyboardOffset : 0}
+            onCloseMobileTools={isMobile ? () => setIsMobileToolsOpen(false) : undefined}
           />
         )}
       </motion.section>
@@ -481,11 +505,13 @@ const NoteEditor = () => {
         </ResizablePanelGroup>
       )}
 
-      {isMobile && !isAiPanelOpen ? (
+      {isMobile && !isAiPanelOpen && !isMobileToolsOpen ? (
         <MobileAiActions
           aiChat={aiChat}
           onOpenAiPanel={() => setAiPanelOpen(true)}
+          onOpenTools={() => setIsMobileToolsOpen(true)}
           hidden={isScrollActive}
+          yOffset={keyboardOffset}
         />
       ) : null}
 

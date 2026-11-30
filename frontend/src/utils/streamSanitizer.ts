@@ -189,9 +189,22 @@ export function escapeHtmlTags(text: string): string {
     }
 
     if (!insideCodeBlock && !insideInlineCode) {
-      if (text[i] === "<") cleanText += "&lt;";
-      else if (text[i] === ">") cleanText += "&gt;";
-      else cleanText += text[i];
+      if (text[i] === "<") {
+        // Preserve safe semantic color tags (<span data-tone="...">, <mark data-tone="...">)
+        const allowedTagMatch = text
+          .slice(i)
+          .match(/^<\/?(?:span|mark)(?:\s+data-(?:tone|color)=["'][a-z]+["'])?\s*>/i);
+        if (allowedTagMatch) {
+          cleanText += allowedTagMatch[0];
+          i += allowedTagMatch[0].length;
+          continue;
+        }
+        cleanText += "&lt;";
+      } else if (text[i] === ">") {
+        cleanText += "&gt;";
+      } else {
+        cleanText += text[i];
+      }
     } else {
       cleanText += text[i];
     }

@@ -2,10 +2,16 @@ import React, { useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useFolderStore, type Folder } from "@/store/useFolderStore";
 import { useNotesQuery } from "@/hooks/notes/useNotesQuery";
-import { useCreateNoteMutation } from "@/hooks/notes/useNotesMutations";
+import {
+  useCreateNoteMutation,
+  useDeleteNoteMutation,
+  useToggleArchiveMutation,
+  useTogglePinMutation,
+} from "@/hooks/notes/useNotesMutations";
+import NoteCard from "@/components/notes/NoteCard";
 import FolderHeader from "./FolderHeader";
 import FolderToolbar from "./FolderToolbar";
-import { Folder as FolderIcon, Plus, FileText, MoreHorizontal } from "lucide-react";
+import { Folder as FolderIcon, Plus, FileText, MoreHorizontal, Search, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getFolderColor, type FolderColor } from "@/utils/folderColors";
 import { FolderFormDialog } from "./FolderFormDialog";
@@ -38,9 +44,14 @@ export const FolderWorkspace: React.FC = () => {
   const { folders, addFolder, updateFolder, deleteFolder } = useFolderStore();
   const { data: notes = [] } = useNotesQuery();
   const { mutateAsync: createNote } = useCreateNoteMutation();
+  const { mutateAsync: deleteNote } = useDeleteNoteMutation();
+  const { mutateAsync: togglePin } = useTogglePinMutation();
+  const { mutateAsync: toggleArchive } = useToggleArchiveMutation();
+  const [stableNow] = useState(() => Date.now());
 
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [sortOrder, setSortOrder] = useState<"updatedAt" | "title">("updatedAt");
+  const [notebookFilter, setNotebookFilter] = useState("");
   const [isNewFolderOpen, setIsNewFolderOpen] = useState(false);
   const [isSavingFolder, setIsSavingFolder] = useState(false);
 
@@ -193,21 +204,28 @@ export const FolderWorkspace: React.FC = () => {
         {/* 2. Content */}
         {isRoot ? (
           /* ── ALL NOTEBOOKS OVERVIEW ── */
-          <div className="flex flex-col gap-4 mt-1">
-            <div className="flex items-center justify-between border-b border-white/[0.06] pb-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                All Notebooks ({availableFolders.length})
-              </span>
-            </div>
+          <div className="flex flex-col gap-3 mt-1 pb-24 sm:pb-6">
+            {availableFolders.length > 0 && (
+              <div className="flex items-center gap-2 rounded-sm border border-[var(--divider)] bg-[var(--surface-muted)] px-3 py-2">
+                <Search size={15} className="shrink-0 text-[var(--muted-text)]" />
+                <input
+                  type="text"
+                  value={notebookFilter}
+                  onChange={(e) => setNotebookFilter(e.target.value)}
+                  placeholder={`Filter ${availableFolders.length} notebooks...`}
+                  className="w-full bg-transparent text-base sm:text-sm text-[var(--text-strong)] placeholder:text-[var(--muted-text)] focus:outline-none"
+                />
+              </div>
+            )}
 
             {availableFolders.length === 0 ? (
-              <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-white/[0.08] bg-white/[0.01] py-14 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/[0.03] border border-white/[0.06] text-zinc-500">
+              <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[var(--divider)] bg-[var(--surface-muted)] py-14 text-center">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--surface-ghost)] border border-[var(--divider)] text-[var(--muted-text)]">
                   <FolderIcon className="h-6 w-6 text-blue-400" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-zinc-300">No notebooks yet</p>
-                  <p className="mt-0.5 text-xs text-zinc-500">Create a notebook to organize your workspace.</p>
+                  <p className="text-sm font-medium text-[var(--text-strong)]">No notebooks yet</p>
+                  <p className="mt-0.5 text-xs text-[var(--muted-text)]">Create a notebook to organize your workspace.</p>
                 </div>
                 <Button
                   onClick={() => setIsNewFolderOpen(true)}
@@ -219,39 +237,52 @@ export const FolderWorkspace: React.FC = () => {
                 </Button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3.5">
-                {availableFolders.map((f) => {
-                  const color = getFolderColor(f.color);
-                  const fNotes = notes.filter((n) => n.folder === f._id && !n.isDeleted && !n.isArchived);
-                  const count = fNotes.length;
+              <div className="rounded-sm border border-[var(--divider)] bg-[var(--surface-muted)] divide-y divide-[var(--divider)] overflow-hidden">
+                {availableFolders
+                  .filter((f) =>
+                    !notebookFilter.trim() ||
+                    f.name.toLowerCase().includes(notebookFilter.trim().toLowerCase())
+                  )
+                  .map((f) => {
+                    const color = getFolderColor(f.color);
+                    const fNotes = notes.filter((n) => n.folder === f._id && !n.isDeleted && !n.isArchived);
+                    const count = fNotes.length;
+                    const validTitles = fNotes
+                      .slice(0, 2)
+                      .map((n) => n.title?.trim())
+                      .filter(Boolean) as string[];
+                    const previewSnippet = validTitles.length > 0 ? validTitles.join(", ") : null;
 
-                  // Derive a clean, meaningful snippet from top notes in this notebook
-                  const validTitles = fNotes
-                    .slice(0, 3)
-                    .map((n) => n.title?.trim())
-                    .filter(Boolean) as string[];
-                  const previewSnippet = validTitles.length > 0 ? validTitles.join(", ") : null;
+                    return (
+                      <div
+                        key={f._id}
+                        onClick={() => navigate(`/folders/${f._id}`)}
+                        className="group flex items-center justify-between gap-3 px-3.5 py-3 cursor-pointer transition-colors hover:bg-[var(--surface-ghost)]"
+                      >
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <div
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border"
+                            style={{
+                              backgroundColor: `${color}18`,
+                              borderColor: `${color}30`,
+                            }}
+                          >
+                            <FolderIcon className="h-4 w-4" style={{ color }} />
+                          </div>
 
-                  return (
-                    <div
-                      key={f._id}
-                      onClick={() => navigate(`/folders/${f._id}`)}
-                      className="group relative flex h-[155px] flex-col justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:border-white/[0.14] hover:bg-white/[0.035] hover:shadow-md"
-                    >
-                      {/* Top Row: Icon + Count + Menu */}
-                      <div className="flex items-start justify-between">
-                        <div
-                          className="flex h-9 w-9 items-center justify-center rounded-lg border shadow-sm transition-transform duration-200 group-hover:scale-105"
-                          style={{
-                            backgroundColor: `${color}18`,
-                            borderColor: `${color}30`,
-                          }}
-                        >
-                          <FolderIcon className="h-4.5 w-4.5" style={{ color }} />
+                          <div className="min-w-0 flex-1">
+                            <h3 className="text-sm font-semibold text-[var(--text-strong)] truncate">
+                              {f.name}
+                            </h3>
+                            <p className="text-xs text-[var(--muted-text)] truncate mt-0.5">
+                              {previewSnippet ? `${previewSnippet} · ` : ""}
+                              Updated {formatCardDate(f.updatedAt)}
+                            </p>
+                          </div>
                         </div>
 
-                        <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                          <span className="rounded-full px-2 py-0.5 text-[11px] font-medium bg-white/[0.04] text-zinc-400 border border-white/[0.06] tabular-nums">
+                        <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                          <span className="rounded-full px-2 py-0.5 text-[11px] font-medium bg-[var(--surface-ghost)] text-[var(--muted-text)] border border-[var(--divider)] tabular-nums">
                             {count} {count === 1 ? "note" : "notes"}
                           </span>
 
@@ -259,7 +290,7 @@ export const FolderWorkspace: React.FC = () => {
                             <DropdownMenuTrigger asChild>
                               <button
                                 type="button"
-                                className="opacity-0 group-hover:opacity-100 p-1 rounded text-zinc-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+                                className="sm:opacity-0 sm:group-hover:opacity-100 p-1 rounded text-[var(--muted-text)] hover:text-[var(--text-strong)] hover:bg-[var(--surface-ghost)] transition-all cursor-pointer"
                                 aria-label="Notebook options"
                               >
                                 <MoreHorizontal size={14} />
@@ -281,28 +312,12 @@ export const FolderWorkspace: React.FC = () => {
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
+
+                          <ChevronRight size={14} className="text-[var(--muted-text)] opacity-60 hidden sm:block" />
                         </div>
                       </div>
-
-                      {/* Middle: Title & Note Preview */}
-                      <div className="flex flex-col min-w-0">
-                        <h3 className="text-sm font-semibold text-zinc-100 group-hover:text-blue-400 transition-colors truncate">
-                          {f.name}
-                        </h3>
-                        {previewSnippet ? (
-                          <p className="text-[12px] text-zinc-400 line-clamp-2 leading-relaxed mt-1">
-                            {previewSnippet}
-                          </p>
-                        ) : null}
-                      </div>
-
-                      {/* Bottom Row: Timestamp */}
-                      <div className="flex items-center justify-between text-[11px] text-zinc-500 pt-1 border-t border-white/[0.03]">
-                        <span>Updated {formatCardDate(f.updatedAt)}</span>
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
               </div>
             )}
           </div>
@@ -341,61 +356,26 @@ export const FolderWorkspace: React.FC = () => {
                   Create Note
                 </Button>
               </div>
-            ) : viewMode === "grid" ? (
-              /* Grid View */
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3.5">
-                {folderNotes.map((note) => {
-                  const plainText = note.content?.replace(/<[^>]*>/g, "").trim() || "Empty note";
-                  return (
-                    <div
-                      key={note._id}
-                      onClick={() => navigate(`/folders/${folderId}/note/${note._id}`)}
-                      className="group flex flex-col justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:border-white/[0.14] hover:bg-white/[0.035] hover:shadow-md min-h-[140px]"
-                    >
-                      <div className="flex flex-col gap-1.5">
-                        <h4 className="text-sm font-semibold text-zinc-100 group-hover:text-blue-400 transition-colors line-clamp-1">
-                          {note.title || "Untitled Note"}
-                        </h4>
-                        <p className="text-xs text-zinc-400 line-clamp-3 leading-relaxed">
-                          {plainText}
-                        </p>
-                      </div>
-                      <div className="mt-4 flex items-center justify-between text-[11px] text-zinc-500 pt-2 border-t border-white/[0.03]">
-                        <span>Updated {formatCardDate(note.updatedAt)}</span>
-                        <span className="text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity">
-                          Open ›
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
             ) : (
-              /* List View */
-              <div className="flex flex-col gap-1.5">
-                {folderNotes.map((note) => {
-                  const plainText = note.content?.replace(/<[^>]*>/g, "").trim() || "Empty note";
-                  return (
-                    <div
-                      key={note._id}
-                      onClick={() => navigate(`/folders/${folderId}/note/${note._id}`)}
-                      className="group flex items-center justify-between rounded-lg border border-white/[0.05] bg-white/[0.015] px-4 py-3 cursor-pointer transition-colors hover:border-white/[0.12] hover:bg-white/[0.03]"
-                    >
-                      <div className="flex items-center gap-3 min-w-0 pr-4">
-                        <FileText className="h-4 w-4 text-zinc-500 group-hover:text-blue-400 shrink-0 transition-colors" />
-                        <span className="text-sm font-medium text-zinc-200 group-hover:text-blue-400 transition-colors truncate">
-                          {note.title || "Untitled Note"}
-                        </span>
-                        <span className="hidden sm:inline text-xs text-zinc-500 truncate max-w-md">
-                          {plainText}
-                        </span>
-                      </div>
-                      <span className="text-xs text-zinc-500 shrink-0 tabular-nums">
-                        {formatCardDate(note.updatedAt)}
-                      </span>
-                    </div>
-                  );
-                })}
+              <div
+                className={
+                  viewMode === "grid"
+                    ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3"
+                    : "flex flex-col gap-2"
+                }
+              >
+                {folderNotes.map((note) => (
+                  <NoteCard
+                    key={note._id}
+                    note={note}
+                    isActive={false}
+                    stableNow={stableNow}
+                    onClick={() => navigate(`/folders/${folderId}/note/${note._id}`)}
+                    onTogglePin={(id) => void togglePin({ noteId: id, version: note.version })}
+                    onToggleArchive={(id) => void toggleArchive({ noteId: id, version: note.version })}
+                    onDelete={(id) => void deleteNote({ noteId: id, version: note.version })}
+                  />
+                ))}
               </div>
             )}
           </div>

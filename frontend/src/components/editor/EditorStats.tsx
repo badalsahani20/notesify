@@ -7,9 +7,11 @@ type EditorStatsProps = {
   editor: Editor | null;
   /** Pass down an isSaving prop from the mutation if available */
   isSaving?: boolean;
+  /** Control whether to render word/read stats, sync status, or both */
+  variant?: "full" | "stats-only" | "sync-only";
 };
 
-export const EditorStats = ({ editor, isSaving = false }: EditorStatsProps) => {
+export const EditorStats = ({ editor, isSaving = false, variant = "full" }: EditorStatsProps) => {
   const [words, setWords] = useState(0);
   const [syncState, setSyncState] = useState<"synced" | "typing" | "saving">("synced");
   const typingTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -50,18 +52,26 @@ export const EditorStats = ({ editor, isSaving = false }: EditorStatsProps) => {
 
   if (!editor) return null;
 
+  const renderStats = variant !== "sync-only" && showWordCount;
+  const renderSync = variant !== "stats-only" && autoSaveIndicator;
+
+  if (!renderStats && !renderSync) return null;
+
   return (
-    <div className="flex items-center gap-3 text-[11.5px] font-medium text-[var(--text-muted)] tracking-wide select-none">
-      {showWordCount && (
+    <div className="flex items-center gap-2 text-xs font-normal text-[var(--muted-text)] tracking-wide select-none">
+      {renderStats && (
         <>
-          <span className="tabular-nums">{words} {words === 1 ? 'word' : 'words'}</span>
-          <span className="opacity-30 font-normal">—</span>
+          {variant === "stats-only" && (
+            <span className="opacity-40" aria-hidden="true">·</span>
+          )}
+          <span className="tabular-nums">{words.toLocaleString()} {words === 1 ? "word" : "words"}</span>
+          <span className="opacity-40" aria-hidden="true">·</span>
           <span className="tabular-nums">{Math.max(1, Math.ceil(words / 200))} min read</span>
-          {autoSaveIndicator && <span className="opacity-30 font-normal">—</span>}
+          {renderSync && <span className="opacity-40" aria-hidden="true">—</span>}
         </>
       )}
 
-      {autoSaveIndicator && (
+      {renderSync && (
         <div className="flex items-center gap-1.5 transition-colors duration-300">
           {syncState === "typing" && (
             <>

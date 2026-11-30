@@ -15,9 +15,9 @@ import { TextShimmer } from "@/components/ui/text-shimmer";
 import { Source, SourceTrigger, SourceContent } from "@/components/ui/source";
 import { Reasoning, ReasoningTrigger, ReasoningContent } from "@/components/ui/reasoning";
 import { MessageScroller } from "@/components/agents/message-scroller";
-import { copyToClipboard } from "@/utils/clipboard";
+import { copyToClipboard } from "@/utils/clipboard"
 import { StreamingResponse } from "@/components/agents/streaming-response";
-
+import { useNotesQuery } from "@/hooks/notes/useNotesQuery";
 import { useStreamingTextStore } from "@/store/useStreamingTextStore";
 
 // --- Thinking Widget ---
@@ -322,7 +322,13 @@ const ChatMessageRow = memo(({
       isActiveStream && isSending && !effectiveDisplayText && !effectiveThought;
 
     // Identify active agentic tasks for streaming indicators
+    const { data: allNotes = [] } = useNotesQuery();
     const noteReadActivity = (toolCalls ?? []).find((tc) => tc.tool === "get_note_content");
+    const readingNoteTitle = noteReadActivity?.data?.title || (
+      noteReadActivity?.args?.noteId
+        ? allNotes.find((n) => n._id === noteReadActivity.args.noteId)?.title
+        : undefined
+    );
     const noteSearchActivity = (toolCalls ?? []).find((tc) => tc.tool === "search_notes");
     const searchActivity = (toolCalls ?? []).find((tc) => tc.tool === "search_web");
     const crawlActivity = (toolCalls ?? []).find((tc) => tc.tool === "crawl_url");
@@ -344,7 +350,13 @@ const ChatMessageRow = memo(({
             <div className="flex flex-col gap-1 text-xs font-semibold my-1 text-white">
               {noteReadActivity && (
                 <TextShimmer duration={2.5}>
-                  {noteReadActivity.status === "success" ? "Reading complete" : "Reading note..."}
+                  {noteReadActivity.status === "success"
+                    ? readingNoteTitle
+                      ? `Read "${readingNoteTitle}"`
+                      : "Reading complete"
+                    : readingNoteTitle
+                      ? `Reading "${readingNoteTitle}"...`
+                      : "Reading note..."}
                 </TextShimmer>
               )}
               {noteSearchActivity && (

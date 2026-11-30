@@ -205,6 +205,11 @@ export const searchNotesTool = {
         query: {
           type: "string",
           description: "Search keywords or topic to find relevant notes."
+        },
+        tags: {
+          type: "array",
+          items: { type: "string" },
+          description: "Optional exact tag names to filter by. Use only tags from the user's existing tag list."
         }
       },
       required: ["query"],

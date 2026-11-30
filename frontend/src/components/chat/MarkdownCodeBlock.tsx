@@ -6,6 +6,7 @@ import { copyToClipboard } from "@/utils/clipboard";
 const ComparisonBlock = lazy(() => import("@/components/chat/viz/ComparisonBlock"));
 const ComparisonCardBlock = lazy(() => import("@/components/chat/viz/ComparisonCardBlock"));
 const SpecSheetBlock = lazy(() => import("@/components/chat/viz/SpecSheetBlock"));
+const DynamicCardBlock = lazy(() => import("@/components/chat/viz/DynamicCardBlock"));
 
 type MarkdownCodeBlockProps = {
   code: string;
@@ -189,6 +190,22 @@ const MarkdownCodeBlock = ({ code, language, isStreaming = false }: MarkdownCode
         </div>
       }>
         <ComparisonCardBlock data={code} isStreaming={isStreaming} />
+      </Suspense>
+    );
+  }
+
+  if (
+    normalizedLanguage === "card" ||
+    normalizedLanguage === "dynamic-card" ||
+    normalizedLanguage === "learning-card"
+  ) {
+    return (
+      <Suspense fallback={
+        <div className="flex h-28 items-center justify-center rounded-xl bg-white/5 animate-pulse">
+          <Loader2 className="h-6 w-6 animate-spin text-indigo-500" />
+        </div>
+      }>
+        <DynamicCardBlock data={code} isStreaming={isStreaming} />
       </Suspense>
     );
   }

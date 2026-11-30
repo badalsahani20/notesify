@@ -8,6 +8,7 @@ export interface Note {
   folder: string | null;
   color: string;
   pinned: boolean;
+  tags?: string[];
   version: number;
   isDeleted: boolean;
   isArchived: boolean;

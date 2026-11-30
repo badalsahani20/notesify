@@ -16,17 +16,6 @@ describe("IrisMarkdownRenderer sanitization", () => {
     expect(html).toContain("<strong>safe</strong>");
   });
 
-  it("preserves Iris directive elements and their data attributes", () => {
-    const html = renderToStaticMarkup(
-      <IrisMarkdownRenderer
-        content={'<iris-callout data-variant="warning" data-title="Watch out">Body</iris-callout>'}
-      />,
-    );
-
-    expect(html).toContain("Watch out");
-    expect(html).toContain("Body");
-  });
-
   it("drops javascript: links but keeps ordinary links", () => {
     const html = renderToStaticMarkup(
       <IrisMarkdownRenderer content={'[bad](javascript:alert(1)) [good](https://notesify.in)'} />,

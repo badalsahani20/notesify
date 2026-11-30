@@ -6,11 +6,11 @@ Notesify is an AI-assisted note-taking and learning workspace built to help you 
 
 Write in a rich-text editor, ask Iris questions grounded in your current note or across your other notes, and use the live web when you need more context. Turn your notes into interactive quizzes and flashcard decks. With offline-first desktop support, your notes remain accessible and edits can synchronize when connectivity returns.
 
-**Try Notesify:** [Web app](https://app.notesify.in) · [Landing page](https://notesify.in) · [Windows installer](https://github.com/badalsahani20/notesify/releases) · [Release notes](docs/releases.md)
+**Try Notesify:** [Web app](https://app.notesify.in) · [Landing page](https://notesify.in) · [Windows installer](https://www.notesify.in/download) · [Android APK](https://www.notesify.in/download) · [Release notes](docs/releases.md)
 
 ![Notesify workspace](./assets/dashboard.png)
 
-> **Project status:** Independently built and publicly available. The web app and Windows desktop app are live; Android is in testing and has not been publicly released. Paid subscriptions have not been implemented.
+> **Project status:** Independently built and publicly available. The web app, Windows desktop app, and Android APK are live. Paid subscriptions have not been implemented.
 
 ---
 
@@ -30,13 +30,13 @@ The goal is to make capturing, exploring, and reviewing knowledge feel like one 
 | Area | Status |
 |---|---|
 | Rich-text editor (TipTap/ProseMirror) | Live |
-| Notes, notebooks, search, trash | Live |
+| Notes, notebooks, tags, search, trash | Live |
 | Iris chat + inline AI actions | Live |
 | Quiz and flashcard generation from notes | Live |
 | Offline-first desktop (Electron) | Live, Windows |
 | PDF export + Android share sheet | Live |
 | Public note sharing | Live |
-| Android app | In testing, not publicly released |
+| Android app (Capacitor) | Live, APK on GitHub Releases |
 | Real-time collaboration | Planned |
 | Paid plans | Not implemented |
 The detailed version history lives in [docs/releases.md](docs/releases.md).
@@ -249,7 +249,7 @@ npm run build:desktop      # Windows installer in dist-desktop-build/
 
 ### Tests and checks
 ```bash
-cd backend && npm test     # 236 tests, 20 suites
+cd backend && npm test     # 269 tests, 23 suites
 cd frontend && npx tsc -b  # type check
 cd frontend && npm run lint
 ```

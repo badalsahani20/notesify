@@ -99,6 +99,8 @@ function App() {
               <Route path="/folders" element={<FolderWorkspace />} />
               <Route path="/favorites" element={<EmptyState />} />
               <Route path="/favorites/note/:noteId" element={<NoteEditor />} />
+              <Route path="/tags/:tag" element={<EmptyState />} />
+              <Route path="/tags/:tag/note/:noteId" element={<NoteEditor />} />
               <Route path="/archive" element={<EmptyState />} />
               <Route path="/archive/note/:noteId" element={<NoteEditor />} />
               <Route path="/trash" element={<EmptyState />} />

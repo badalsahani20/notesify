@@ -6,8 +6,6 @@ import { useDefaultLayout } from "react-resizable-panels";
 import { useLocation, useNavigate } from "react-router-dom";
 import { usePanelStore } from "@/store/usePanelStore";
 
-import MobileCreateButton from "./header/MobileCreateButton";
-
 const panelEase = [0.22, 1, 0.36, 1] as const;
 
 type Props = {
@@ -47,6 +45,17 @@ const AppLayout = ({
   const closeFolderPanel = usePanelStore((state) => state.closeFolderPanel);
 
   const location = useLocation();
+  const isFolderWorkspace = location.pathname.startsWith("/folders");
+  const currentTabIndex = location.pathname.startsWith("/chat")
+    ? 2
+    : isFolderWorkspace
+      ? 1
+      : 0;
+  const prevTabIndexRef = useRef(currentTabIndex);
+  const swipeDirection = currentTabIndex >= prevTabIndexRef.current ? 1 : -1;
+  useEffect(() => {
+    prevTabIndexRef.current = currentTabIndex;
+  }, [currentTabIndex]);
   const navigate = useNavigate();
 
   const { defaultLayout, onLayoutChanged } = useDefaultLayout({ id: "notesify-layout-v6" });
@@ -198,10 +207,10 @@ useEffect(() => {
 
               {showNotesPanel && (
                 <motion.div
-                  key="notes"
-                  initial={{ opacity: 0, x: 16 }}
+                  key={`notes-${currentTabIndex}`}
+                  initial={{ opacity: 0.7, x: swipeDirection * 28 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.2, ease: panelEase }}
+                  transition={{ duration: 0.22, ease: panelEase }}
                   className="h-full w-full shrink-0 overflow-hidden"
                 >
                   <div className="desktop-notes-column w-full h-full">
@@ -212,12 +221,15 @@ useEffect(() => {
 
               {showMainPanel ? (
                 <main className="desktop-main-panel flex-1 relative flex flex-col min-w-0">
-                  <div
-                    key={animationKey}
-                    className="flex-1 h-full min-h-0 flex flex-col page-transition"
+                  <motion.div
+                    key={isNoteEditor ? animationKey : `tab-${currentTabIndex}`}
+                    initial={{ opacity: 0.7, x: swipeDirection * 28 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.22, ease: panelEase }}
+                    className="flex-1 h-full min-h-0 flex flex-col"
                   >
                     {main}
-                  </div>
+                  </motion.div>
                 </main>
               ) : null}
             </>
@@ -264,7 +276,6 @@ useEffect(() => {
             </ResizablePanelGroup>
           )}
         </div>
-        {!isNoteEditor && <MobileCreateButton />}
       </div>
     </div>
   );

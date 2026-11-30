@@ -128,7 +128,7 @@ html.is-capacitor .dock-toolbar,
 html.is-capacitor .editor-toolbar-mobile {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  background-color: rgba(18, 18, 22, 0.97);
+  background-color: var(--panel-bg-strong);
 }
 
 html.is-capacitor:not(.dark) .dock-toolbar,
@@ -172,10 +172,10 @@ html.is-capacitor.keyboard-transitioning .lmi-border {
 .dark {
   --background: oklch(0.16 0.015 255);
   --foreground: oklch(0.96 0.01 240);
-  --card: oklch(0.19 0.015 255);
-  --card-foreground: oklch(0.96 0.01 240);
-  --popover: oklch(0.19 0.015 255);
-  --popover-foreground: oklch(0.96 0.01 240);
+  --card: #1E1D1B;
+  --card-foreground: #e4e4e7;
+  --popover: rgba(33, 32, 30, 0.92);
+  --popover-foreground: #e4e4e7;
   --primary: #ffffff;
   --primary-foreground: #09090b;
   --secondary: oklch(0.24 0.015 255);
@@ -198,15 +198,15 @@ html.is-capacitor.keyboard-transitioning .lmi-border {
   --sidebar-ring: rgba(255, 255, 255, 0.25);
 
   --app-bg: #171a1f;
-  --window-bg: #171717;
-  --panel-bg: #171717;
-  --panel-bg-strong: #171717;
-  --surface-muted: rgba(255, 255, 255, 0.04);
-  --surface-ghost: rgba(255, 255, 255, 0.06);
-  --divider: #262626;
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --muted-text: #9ca3af;
-  --text-strong: #f3f4f6;
+  --window-bg: #171615;
+  --panel-bg: #171615;
+  --panel-bg-strong: #171615;
+  --surface-muted: #1E1D1B;
+  --surface-ghost: rgba(255, 248, 235, 0.06);
+  --divider: #2E2C29;
+  --border-strong: rgba(255, 248, 235, 0.12);
+  --muted-text: #8e8a83;
+  --text-strong: #d6d3cc;
   --active-surface: rgba(255, 255, 255, 0.075);
   --accent-strong: #ffffff;
   --accent-soft: rgba(255, 255, 255, 0.08);
@@ -223,7 +223,7 @@ html.is-capacitor.keyboard-transitioning .lmi-border {
   --sidebar-row-hover: rgba(255, 255, 255, 0.035);
   --sidebar-row-active: rgba(255, 255, 255, 0.08);
   --sidebar-badge-bg: rgba(255, 255, 255, 0.06);
-  --code-bg: #2c2c2d;
+  --code-bg: #1E1D1B;
   --code-text:  rgb(249, 117, 131);
 
   --theme-transition: background 0.4s ease-in-out,
@@ -1030,18 +1030,19 @@ html.is-capacitor.keyboard-transitioning .lmi-border {
 }
 
 .notes-panel-header {
-  min-height: 56px;
-  padding: 16px 16px 16px;
-  border-bottom: 1px solid var(--divider);
+  min-height: 48px;
+  padding: 14px 16px 4px;
+  border-bottom: 0;
 }
 
 .notes-panel-breadcrumb {
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--muted-text);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text-strong);
 }
 
 .notes-panel-breadcrumb-active {
@@ -1143,8 +1144,8 @@ html.is-capacitor.keyboard-transitioning .lmi-border {
   gap: 12px;
   position: relative;
   overflow: hidden;
-  padding: 14px 16px;
-  border-radius: 16px;
+  padding: 11px 14px;
+  border-radius: 10px;
   border-left-width: 4px;
   border-left-color: transparent;
 
@@ -1232,9 +1233,9 @@ html.is-capacitor.keyboard-transitioning .lmi-border {
   border: 0;
   background: transparent;
   font-family: "Plus Jakarta Sans", "Manrope", sans-serif;
-  font-size: clamp(1rem, 1.5vw, 1.5rem);
-  font-weight: 700;
-  letter-spacing: -0.05em;
+  font-size: clamp(0.95rem, 1.2vw, 1.15rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
   color: var(--text-strong);
   outline: none;
 }
@@ -2545,7 +2546,7 @@ html.is-capacitor.keyboard-transitioning .lmi-border {
 
 .ProseMirror h1 {
   font-size: clamp(1.9rem, 3vw, 2.5rem);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.18;
   margin: 1rem 0 0.65rem;
 }
@@ -2559,7 +2560,7 @@ html.is-capacitor.keyboard-transitioning .lmi-border {
 
 .ProseMirror p,
 .ProseMirror li {
-  color: color-mix(in srgb, var(--text-strong) 92%, transparent);
+  color: color-mix(in srgb, var(--text-strong) 82%, transparent);
 }
 
 .ProseMirror code {
@@ -2959,7 +2960,7 @@ html.is-capacitor.keyboard-transitioning .lmi-border {
   }
 
   .mobile-notes-scroll {
-    padding-bottom: 2rem;
+    padding-bottom: 5.5rem;
   }
 
   .notes-panel-plus-button {
@@ -3018,8 +3019,8 @@ html.is-capacitor.keyboard-transitioning .lmi-border {
   }
 
   .editor-title-input {
-    font-size: 1.25rem;
-    line-height: 1.16;
+    font-size: 0.95rem;
+    line-height: 1.2;
   }
 
   .editor-meta-stack {
@@ -5215,7 +5216,7 @@ span[data-ai-ghost] {
 }
 
 .gc-msg {
-  max-width: 52rem;
+  max-width: 60rem;
 }
 
 .gc-msg-bubble {
@@ -6057,8 +6058,8 @@ html:not(.dark) .iris-viz-modal-body {
   padding: 6px;
   border-radius: 999px;
   /* Perfect pill shape */
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(18, 18, 22, 0.85);
+  border: 1px solid var(--divider);
+  background: var(--panel-bg-strong);
   /* Smooth dark slate base */
   backdrop-filter: blur(24px) saturate(1.8);
   -webkit-backdrop-filter: blur(24px) saturate(1.8);
@@ -6128,7 +6129,7 @@ html:not(.dark) .iris-viz-modal-body {
   height: 32px;
   border-radius: 10px;
   /* Matching sidebar button radius */
-  color: rgba(255, 255, 255, 0.4);
+  color: color-mix(in srgb, var(--text-strong) 76%, transparent);
   transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   flex-shrink: 0;
   outline: none;
@@ -6161,15 +6162,15 @@ html:not(.dark) .iris-viz-modal-body {
 }
 
 .dock-btn-active {
-  background: color-mix(in srgb, var(--highlight-color, #ffffff) 15%, transparent);
-  border-color: color-mix(in srgb, var(--highlight-color, #ffffff) 30%, transparent);
-  color: var(--highlight-color, #ffffff) !important;
-  box-shadow: 0 0 12px color-mix(in srgb, var(--highlight-color, #ffffff) 10%, transparent);
+  background: color-mix(in srgb, var(--text-strong) 18%, transparent);
+  border-color: color-mix(in srgb, var(--text-strong) 28%, transparent);
+  color: #ffffff !important;
+  box-shadow: none;
 }
 
 .dock-btn-active .dock-icon-wrapper {
-  transform: scale(1.1);
-  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--highlight-color, #ffffff) 40%, transparent));
+  transform: scale(1.06);
+  filter: none;
 }
 
 /* ── Font Size Picker ─────────────────────────────────────────── */
@@ -7599,8 +7600,8 @@ html:not(.dark) .dock-btn-active {
 
 /* ── Iris semantic Markdown layer ──────────────────────────────────────── */
 .gc-msg-assistant .iris-message-body {
-  width: min(100%, 720px);
-  max-width: 720px;
+  width: min(100%, 860px);
+  max-width: 860px;
 }
 
 .iris-message-body {
@@ -7702,138 +7703,6 @@ html:not(.dark) .dock-btn-active {
 .iris-md-table th:last-child,
 .iris-md-table td:last-child {
   border-right: 0 !important;
-}
-
-/* ==========================================================================
-   Frontend Design / Taste Mandate: Iris Semantic Marginalia
-   Aesthetic: Archival Workbench Specimen
-   DFII Score: 13/15 (Excellent)
-   ========================================================================== */
-
-.iris-callout,
-.iris-key-takeaway {
-  position: relative;
-  margin: 1.4rem 0;
-  border-radius: 0.5rem;
-  background: var(--callout-surface, #14161b);
-  border: 1px solid var(--callout-border, rgba(255, 255, 255, 0.08));
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  overflow: hidden;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.iris-callout:hover,
-.iris-key-takeaway:hover {
-  border-color: var(--callout-border-hover, rgba(255, 255, 255, 0.14));
-}
-
-.iris-callout-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.55rem 0.9rem;
-  background: var(--callout-header-bg, rgba(255, 255, 255, 0.025));
-  border-bottom: 1px solid var(--callout-divider, rgba(255, 255, 255, 0.06));
-}
-
-.iris-callout-meta {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-family: "JetBrains Mono", "Fira Code", monospace;
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
-  color: var(--text-strong, #f3f4f6);
-}
-
-.iris-callout-glyph {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.8rem;
-  line-height: 1;
-  color: var(--callout-accent);
-}
-
-.iris-callout-tag {
-  font-weight: 700;
-  color: var(--callout-accent);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.iris-callout-sep {
-  color: var(--callout-sep-color, rgba(255, 255, 255, 0.2));
-  font-weight: 400;
-  user-select: none;
-}
-
-.iris-callout-label {
-  font-family: "Plus Jakarta Sans", "Manrope", sans-serif;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--callout-title-color, rgba(255, 255, 255, 0.88));
-  letter-spacing: -0.01em;
-}
-
-.iris-callout-content {
-  padding: 0.85rem 1rem 0.95rem;
-  color: var(--text-strong, rgba(255, 255, 255, 0.86));
-  font-size: 0.92rem;
-  line-height: 1.68;
-}
-
-.iris-callout-content > :last-child {
-  margin-bottom: 0;
-}
-
-/* Restrained, deliberate variant accent tokens (Single Dominant Theme) */
-.iris-callout-insight {
-  --callout-accent: #818cf8;
-}
-
-.iris-callout-warning {
-  --callout-accent: #f59e0b;
-}
-
-.iris-callout-tip {
-  --callout-accent: #34d399;
-}
-
-.iris-callout-correction {
-  --callout-accent: #f43f5e;
-}
-
-.iris-key-takeaway {
-  --callout-accent: #38bdf8;
-  --callout-surface: #12171f;
-}
-
-/* Light Mode Theme Adjustments */
-:root:not(.dark) .iris-callout,
-:root:not(.dark) .iris-key-takeaway {
-  --callout-surface: #ffffff;
-  --callout-border: rgba(0, 0, 0, 0.09);
-  --callout-border-hover: rgba(0, 0, 0, 0.16);
-  --callout-header-bg: #f8f9fb;
-  --callout-divider: rgba(0, 0, 0, 0.06);
-  --callout-sep-color: rgba(0, 0, 0, 0.2);
-  --callout-title-color: #1f2937;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 1);
-}
-
-:root:not(.dark) .iris-callout-content {
-  color: #374151;
-}
-
-:root:not(.dark) .iris-callout-insight { --callout-accent: #4f46e5; }
-:root:not(.dark) .iris-callout-warning { --callout-accent: #d97706; }
-:root:not(.dark) .iris-callout-tip     { --callout-accent: #059669; }
-:root:not(.dark) .iris-callout-correction { --callout-accent: #e11d48; }
-:root:not(.dark) .iris-key-takeaway    { --callout-accent: #0284c7; --callout-surface: #f7fafc; }
-
-.iris-semantic-comparison {
-  margin: 1.25rem 0;
 }
 
 .iris-comparison-inline-code {

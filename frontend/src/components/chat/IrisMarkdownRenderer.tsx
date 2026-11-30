@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
@@ -7,16 +7,7 @@ import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
 import { sharedMarkdownComponents } from "@/utils/sharedMarkdownComponents";
 import { irisSanitizeSchema } from "@/utils/markdownSanitizeSchema";
-import { irisSpacing, irisTypography, normalizeIrisDirectives } from "@/utils/irisMarkdown";
-import { IrisCallout, IrisComparison, IrisKeyTakeaway } from "./IrisSemanticBlocks";
-
-type MarkdownNode = { properties?: Record<string, unknown> };
-
-const getProperty = (node: MarkdownNode | undefined, name: string): string | undefined => {
-  const camelName = name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
-  const value = node?.properties?.[name] ?? node?.properties?.[camelName];
-  return typeof value === "string" ? value : undefined;
-};
+import { irisSpacing, irisTypography } from "@/utils/irisMarkdown";
 
 export const createIrisMarkdownComponents = (isStreaming = false) => {
   const shared = sharedMarkdownComponents(isStreaming);
@@ -24,20 +15,15 @@ export const createIrisMarkdownComponents = (isStreaming = false) => {
   return {
     ...shared,
     p: ({ children, node, ...props }: any) => {
-      // In CommonMark, unknown tags like <iris-callout> are treated as inline phrasing HTML,
-      // which causes remark to wrap them inside a <p>. Since IrisCallout renders an <aside>,
-      // HTML prohibits <aside> inside <p>. Render a <div> if any child is a block/directive element.
-      const hasBlockChild = node?.children?.some((child: any) =>
-        child.type === "element" && (
-          child.tagName === "iris-callout" ||
-          child.tagName === "iris-takeaway" ||
-          child.tagName === "iris-comparison" ||
-          child.tagName === "aside" ||
-          child.tagName === "div" ||
-          child.tagName === "section" ||
-          child.tagName === "blockquote" ||
-          child.tagName?.startsWith("iris-")
-        )
+      // Raw block-level HTML in model output would otherwise be wrapped in a
+      // <p>, which is invalid. Render a <div> when a child is a block element.
+      const hasBlockChild = node?.children?.some(
+        (child: any) =>
+          child.type === "element" &&
+          (child.tagName === "aside" ||
+            child.tagName === "div" ||
+            child.tagName === "section" ||
+            child.tagName === "blockquote"),
       );
 
       if (hasBlockChild) {
@@ -77,20 +63,6 @@ export const createIrisMarkdownComponents = (isStreaming = false) => {
         <table className="iris-md-table" {...props}>{children}</table>
       </div>
     ),
-    "iris-callout": ({ children, node }: { children?: ReactNode; node?: MarkdownNode }) => (
-      <IrisCallout
-        variant={getProperty(node, "data-variant")}
-        title={getProperty(node, "data-title")}
-      >
-        {children}
-      </IrisCallout>
-    ),
-    "iris-takeaway": ({ children, node }: { children?: ReactNode; node?: MarkdownNode }) => (
-      <IrisKeyTakeaway title={getProperty(node, "data-title")}>{children}</IrisKeyTakeaway>
-    ),
-    "iris-comparison": ({ children }: { children?: ReactNode }) => (
-      <IrisComparison>{children}</IrisComparison>
-    ),
   };
 };
 
@@ -101,7 +73,6 @@ interface IrisMarkdownRendererProps {
 
 export const IrisMarkdownRenderer = ({ content, isStreaming = false }: IrisMarkdownRendererProps) => {
   const components = useMemo(() => createIrisMarkdownComponents(isStreaming), [isStreaming]);
-  const markdown = useMemo(() => normalizeIrisDirectives(content), [content]);
 
   return (
     <ReactMarkdown
@@ -109,7 +80,7 @@ export const IrisMarkdownRenderer = ({ content, isStreaming = false }: IrisMarkd
       rehypePlugins={[rehypeRaw, [rehypeSanitize, irisSanitizeSchema], rehypeKatex]}
       components={components}
     >
-      {markdown}
+      {content}
     </ReactMarkdown>
   );
 };

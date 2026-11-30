@@ -1,7 +1,6 @@
 import React from "react";
-import { ArrowLeft, Folder as FolderIcon, MoreHorizontal, Plus } from "lucide-react";
+import { ArrowLeft, MoreHorizontal, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getFolderColor } from "@/utils/folderColors";
 import type { Folder } from "@/store/useFolderStore";
 
 interface FolderHeaderProps {
@@ -41,59 +40,41 @@ export const FolderHeader: React.FC<FolderHeaderProps> = ({
   onMoreActions,
   onNavigateRoot,
 }) => {
-  const folderColor = isRoot ? "#3b82f6" : getFolderColor(folder?.color);
-
   return (
     <div className="flex flex-col gap-3">
-      {/* 1. Breadcrumbs / Navigation */}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs font-medium text-zinc-400">
-        {isRoot ? (
-          <span className="flex items-center gap-1.5 text-zinc-300">
-            <FolderIcon className="h-3.5 w-3.5 text-blue-400" />
-            <span>Notebooks</span>
-          </span>
-        ) : (
+      {/* 1. Breadcrumbs / Navigation (only inside a specific notebook) */}
+      {!isRoot && (
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs font-medium text-[var(--muted-text)]">
           <button
             type="button"
             onClick={onNavigateRoot}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-white transition-colors cursor-pointer group py-0.5"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted-text)] hover:text-[var(--text-strong)] transition-colors cursor-pointer group py-0.5"
             title="Back to All Notebooks"
           >
-            <ArrowLeft size={13} className="group-hover:-translate-x-0.5 transition-transform text-zinc-400 group-hover:text-white shrink-0" />
+            <ArrowLeft size={13} className="group-hover:-translate-x-0.5 transition-transform shrink-0" />
             <span>All Notebooks</span>
           </button>
-        )}
-      </nav>
+        </nav>
+      )}
 
       {/* 2. Folder Info & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div
-            className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl border shadow-sm transition-colors"
-            style={{
-              backgroundColor: `${folderColor}1a`,
-              borderColor: `${folderColor}33`,
-            }}
-          >
-            <FolderIcon className="h-6 w-6" style={{ color: folderColor }} />
-          </div>
-          <div className="flex flex-col min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white truncate">
-              {isRoot ? "All Notebooks" : (folder?.name || "Untitled Notebook")}
-            </h1>
-            <p className="mt-0.5 text-xs sm:text-sm text-zinc-400">
-              {isRoot ? (
-                <>
-                  {folderCount} {folderCount === 1 ? "notebook" : "notebooks"} · {noteCount} {noteCount === 1 ? "note" : "notes"}
-                </>
-              ) : (
-                <>
-                  {noteCount} {noteCount === 1 ? "note" : "notes"}
-                  {folder?.updatedAt && ` · Updated ${formatRelativeTime(folder.updatedAt)}`}
-                </>
-              )}
-            </p>
-          </div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-strong)] truncate">
+            {isRoot ? "Notebooks" : (folder?.name || "Untitled Notebook")}
+          </h1>
+          <p className="mt-0.5 text-xs sm:text-sm text-[var(--muted-text)]">
+            {isRoot ? (
+              <>
+                {folderCount} {folderCount === 1 ? "notebook" : "notebooks"} · {noteCount} {noteCount === 1 ? "note" : "notes"}
+              </>
+            ) : (
+              <>
+                {noteCount} {noteCount === 1 ? "note" : "notes"}
+                {folder?.updatedAt && ` · Updated ${formatRelativeTime(folder.updatedAt)}`}
+              </>
+            )}
+          </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -102,30 +83,21 @@ export const FolderHeader: React.FC<FolderHeaderProps> = ({
               variant="outline"
               size="icon"
               onClick={onMoreActions}
-              className="h-9 w-9 rounded-lg border-white/10 bg-white/[0.03] text-zinc-300 hover:bg-white/[0.08] hover:text-white"
+              className="h-8 w-8 rounded-lg border-[var(--divider)] bg-[var(--surface-muted)] text-[var(--muted-text)] hover:bg-[var(--surface-ghost)] hover:text-[var(--text-strong)]"
             >
               <MoreHorizontal className="h-4 w-4" />
               <span className="sr-only">Notebook options</span>
             </Button>
           )}
 
-          {isRoot ? (
-            <Button
-              onClick={onNewFolder}
-              className="h-9 rounded-lg bg-white px-3.5 text-xs sm:text-sm font-semibold text-zinc-950 shadow hover:bg-zinc-200 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 transition-all active:scale-[0.98]"
-            >
-              <Plus className="mr-1.5 h-3.5 w-3.5" />
-              New Notebook
-            </Button>
-          ) : (
-            <Button
-              onClick={onNewNote}
-              className="h-9 rounded-lg bg-white px-3.5 text-xs sm:text-sm font-semibold text-zinc-950 shadow hover:bg-zinc-200 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 transition-all active:scale-[0.98]"
-            >
-              <Plus className="mr-1.5 h-3.5 w-3.5" />
-              New Note
-            </Button>
-          )}
+          <Button
+            onClick={isRoot ? onNewFolder : onNewNote}
+            variant="outline"
+            className="h-8 rounded-sm border-[var(--divider)] bg-[var(--surface-muted)] px-3 text-xs font-medium text-[var(--text-strong)] hover:bg-[var(--surface-ghost)] transition-all active:scale-[0.98]"
+          >
+            <Plus className="mr-1 h-3.5 w-3.5" />
+            New
+          </Button>
         </div>
       </div>
     </div>

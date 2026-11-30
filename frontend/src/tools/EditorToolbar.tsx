@@ -4,7 +4,7 @@ import {
   List, ListOrdered, CheckSquare,
   Image as ImageIcon, Table as TableIcon,
   Minus, Quote, Code, Eraser,
-  Maximize2, Minimize2, ChevronDown, Zap
+  Maximize2, Minimize2, ChevronDown, Zap, X
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -25,9 +25,10 @@ type Props = {
   editor: Editor;
   isMobile?: boolean;
   yOffset?: number;
+  onCloseMobileTools?: () => void;
 };
 
-const EditorToolbar = ({ editor, isMobile, yOffset = 0 }: Props) => {
+const EditorToolbar = ({ editor, isMobile, yOffset = 0, onCloseMobileTools }: Props) => {
   const navigate = useNavigate();
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
@@ -123,6 +124,17 @@ const EditorToolbar = ({ editor, isMobile, yOffset = 0 }: Props) => {
         onTouchMove={(e) => e.stopPropagation()}
       >
         <div className="dock-toolbar-inner">
+          {isMobile && onCloseMobileTools && (
+            <>
+              <ToolbarButton
+                active={false}
+                onClick={onCloseMobileTools}
+                icon={<X size={16} strokeWidth={1.75} />}
+                title="Close formatting tools"
+              />
+              <div className="dock-divider" />
+            </>
+          )}
           {/* Group 1: Utilities */}
           <div className="dock-toolbar-cluster flex items-center">
             {!isMobile && (

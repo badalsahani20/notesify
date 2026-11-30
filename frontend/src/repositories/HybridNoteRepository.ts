@@ -108,7 +108,7 @@ export class HybridNoteRepository implements INoteRepository {
         throw new Error("No note found locally or remotely");
     }
 
-    async createNote(data: { _id?: string; folderId?: string | null; title?: string; content?: string }): Promise<Note> {
+    async createNote(data: { _id?: string; folderId?: string | null; title?: string; content?: string; tags?: string[] }): Promise<Note> {
         const tempId = generateObjectId();
                 const newNote: Note = {
                     _id: tempId,
@@ -117,6 +117,7 @@ export class HybridNoteRepository implements INoteRepository {
                     folder: data.folderId || null,
                     color: "bg-white",
                     pinned: false,
+                    tags: data.tags ?? [],
                     isArchived: false,
                     isDeleted: false,
                     version: 1,
