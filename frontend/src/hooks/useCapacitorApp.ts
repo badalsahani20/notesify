@@ -121,10 +121,11 @@ export function useCapacitorApp() {
 
     void StatusBar.getInfo()
       .then((info) => {
-        if (info?.overlaid && typeof info.height === "number" && info.height > 0) {
+        const statusInfo = info as typeof info & { overlaid?: boolean; height?: number };
+        if (statusInfo?.overlaid && typeof statusInfo.height === "number" && statusInfo.height > 0) {
           document.documentElement.style.setProperty(
             "--status-bar-height",
-            `max(${info.height}px, env(safe-area-inset-top, 0px))`
+            `max(${statusInfo.height}px, env(safe-area-inset-top, 0px))`
           );
         } else {
           document.documentElement.style.setProperty(

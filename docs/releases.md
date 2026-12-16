@@ -13,6 +13,7 @@ Detailed release history for Notesify. For the product overview, see the [README
 - **Markdown Export (`.md`) & Note Import (`.md`, `.txt`, `.html`)**: Added **Download Markdown (.md)** to `EditorMoreMenu` via a lazy-loaded, zero-dependency `DOMParser` converter (`noteExportService.ts`), and multi-file note import (`noteImportService.ts` and `useImportNotes.ts`) reusing `markdownToHtml` and `DOMPurify`.
 - **Ctrl+Click Link Navigation**: Links in the TipTap editor now open in the browser when clicked with `Ctrl` (Windows/Linux) or `Cmd` (macOS), while plain clicks keep cursor editing intact.
 - **AI Auto-Tagging**: Updated `create_note`, `update_note`, and Iris's system instructions so Iris automatically attaches up to 3 concise lowercase topic tags when creating or updating notes.
+- **Light Theme Polish**: Updated the chat composer ring (`LiquidChatCompose`), mobile header branding (`AppHeader`), LLM reasoning text (`reasoning.tsx`), and editor Mermaid diagram styling (`MermaidViewer`) for light-mode contrast, and fixed the desktop `SettingsDialog` height shift across tabs.
 
 ### Desktop (Windows / Electron)
 - **Direct `Downloads/Notesify/` Export**: Added `save-export-file` (atomic `flag: 'wx'` writes with `name (1).md` collision handling) and `show-item-in-folder` IPC handlers, paired with a **Show in folder** toast button.
