@@ -17,6 +17,7 @@ export const useNotesLayout = () => {
   const isSearchRoute = location.pathname.startsWith("/search");
   const isProfileRoute = location.pathname.startsWith("/profile");
   const isChatRoute = location.pathname.startsWith("/chat");
+  const isTodosRoute = location.pathname.startsWith("/todos");
   const showGlobalHeader = !(isEditorFocusMode || (isMobile && Boolean(noteId)) || isChatRoute);
 
   if (lazyCreatedNoteId && noteId !== "new" && noteId !== lazyCreatedNoteId) {
@@ -40,11 +41,11 @@ export const useNotesLayout = () => {
     : false;
 
   const showNotesPanel = isMobile
-    ? !noteId && !isSearchRoute && !isProfileRoute && !isChatRoute && !isFolderWorkspaceRoute
+    ? !noteId && !isSearchRoute && !isProfileRoute && !isChatRoute && !isFolderWorkspaceRoute && !isTodosRoute
     : !isNotesHidden && !isChatRoute;
 
   const showMainPanel = isMobile
-    ? Boolean(noteId) || isSearchRoute || isProfileRoute || isChatRoute || isFolderWorkspaceRoute
+    ? Boolean(noteId) || isSearchRoute || isProfileRoute || isChatRoute || isFolderWorkspaceRoute || isTodosRoute
     : true;
 
   return {

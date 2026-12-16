@@ -200,8 +200,6 @@ export function escapeHtmlTags(text: string): string {
           continue;
         }
         cleanText += "&lt;";
-      } else if (text[i] === ">") {
-        cleanText += "&gt;";
       } else {
         cleanText += text[i];
       }

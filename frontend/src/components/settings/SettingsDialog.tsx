@@ -60,22 +60,22 @@ export const SettingsDialog = ({ open, onOpenChange }: SettingsDialogProps) => {
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         className={cn(
-          "p-0 gap-0 bg-[#0f0f11] border border-white/8 text-zinc-100 shadow-2xl overflow-hidden max-h-[90vh]",
-          isMobile ? "w-[95vw] h-[90vh] max-w-none rounded-xl" : "sm:max-w-2xl"
+          "p-0 gap-0 grid-rows-1 [&>div]:h-full [&>div]:min-h-0 [&>div]:grid-rows-1 [&>div]:overflow-hidden bg-[var(--panel-bg)] border border-[var(--divider)] text-[var(--text-strong)] shadow-2xl overflow-hidden max-h-[90vh]",
+          isMobile ? "w-[95vw] h-[90vh] max-w-none rounded-xl" : "sm:max-w-2xl sm:h-[min(640px,86vh)]"
         )}
         showCloseButton={false}
         aria-describedby={undefined}
       >
-        <div className="flex h-full w-full max-h-[90vh] sm:min-h-[520px]">
+        <div className="flex h-full w-full min-h-0 overflow-hidden">
           {/* ── Sidebar nav (Menu View) ── */}
           {(!isMobile || mobileView === "menu") && (
             <aside className={cn(
-              "shrink-0 bg-[#0c0c0e] flex flex-col gap-0.5",
-              isMobile ? "w-full py-6 px-4" : "w-44 border-r border-white/8 py-4 px-2"
+              "shrink-0 bg-[var(--surface-muted)] flex flex-col gap-0.5 min-h-0 overflow-y-auto custom-scrollbar",
+              isMobile ? "w-full py-6 px-4" : "w-44 border-r border-[var(--divider)] py-4 px-2"
             )}>
               <div className={cn("flex items-center justify-between pb-4", isMobile ? "px-1" : "px-2")}>
                 <DialogHeader>
-                  <DialogTitle className="text-sm font-semibold text-zinc-400 tracking-wide uppercase">
+                  <DialogTitle className="text-[11px] font-semibold text-[var(--muted-text)] tracking-[0.14em] uppercase">
                     Settings
                   </DialogTitle>
                 </DialogHeader>
@@ -83,7 +83,7 @@ export const SettingsDialog = ({ open, onOpenChange }: SettingsDialogProps) => {
                   <button
                     type="button"
                     onClick={() => onOpenChange(false)}
-                    className="p-1.5 -mr-1 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
+                    className="p-1.5 -mr-1 rounded-lg text-[var(--muted-text)] hover:text-[var(--text-strong)] hover:bg-[var(--surface-ghost)] transition-colors cursor-pointer"
                     aria-label="Close settings"
                   >
                     <X size={18} />
@@ -91,77 +91,90 @@ export const SettingsDialog = ({ open, onOpenChange }: SettingsDialogProps) => {
                 )}
               </div>
               <div className={cn("flex flex-col", isMobile ? "gap-1.5" : "gap-1")}>
-                {TABS.map(({ id, label, icon }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    id={`settings-tab-${id}`}
-                    onClick={() => {
-                      setActiveTab(id);
-                      if (isMobile) setMobileView("content");
-                    }}
-                    className={cn(
-                      "flex items-center gap-3 w-full rounded-xl text-left font-medium transition-all duration-150",
-                      isMobile ? "px-4 py-3.5 text-base bg-white/5 hover:bg-white/10" : "px-3 py-2.5 text-sm",
-                      (!isMobile && activeTab === id)
-                        ? "bg-indigo-500/12 text-indigo-300 border border-indigo-500/20"
-                        : (!isMobile ? "text-zinc-400 hover:bg-white/5 hover:text-zinc-200" : "text-zinc-200")
-                    )}
-                  >
-                    <span className={(!isMobile && activeTab === id) ? "text-indigo-400" : (isMobile ? "text-zinc-400" : "text-zinc-600")}>
-                      {icon}
-                    </span>
-                    {label}
-                  </button>
-                ))}
+                {TABS.map(({ id, label, icon }) => {
+                  const isActive = !isMobile && activeTab === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      id={`settings-tab-${id}`}
+                      onClick={() => {
+                        setActiveTab(id);
+                        if (isMobile) setMobileView("content");
+                      }}
+                      className={cn(
+                        "flex items-center gap-3 w-full rounded-xl text-left font-medium transition-all duration-150 cursor-pointer",
+                        isMobile
+                          ? "px-4 py-3.5 text-base bg-[var(--card)] border border-[var(--divider)] text-[var(--text-strong)] hover:bg-[var(--surface-ghost)]"
+                          : "px-3 py-2.5 text-sm",
+                        isActive
+                          ? "bg-[var(--active-surface)] text-[var(--accent-strong)] border border-[color-mix(in_srgb,var(--accent-strong)_18%,transparent)]"
+                          : (!isMobile && "text-[var(--muted-text)] hover:bg-[var(--surface-ghost)] hover:text-[var(--text-strong)]")
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          isActive
+                            ? "text-[var(--accent-strong)]"
+                            : isMobile
+                              ? "text-[var(--muted-text)]"
+                              : "text-[var(--muted-text)] opacity-70"
+                        )}
+                      >
+                        {icon}
+                      </span>
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
             </aside>
           )}
 
           {/* ── Content area (Content View) ── */}
           {(!isMobile || mobileView === "content") && (
-            <div className="flex-1 min-w-0 flex flex-col relative bg-[#0f0f11]">
+            <div className="flex-1 min-w-0 min-h-0 flex flex-col relative bg-[var(--panel-bg)]">
               {isMobile ? (
-                <div className="flex items-center justify-between px-4 py-3.5 shrink-0 border-b border-white/8 bg-[#0c0c0e]">
+                <div className="flex items-center justify-between px-4 py-3.5 shrink-0 border-b border-[var(--divider)] bg-[var(--surface-muted)]">
                   <button
                     type="button"
                     onClick={() => setMobileView("menu")}
-                    className="p-1.5 -ml-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors flex items-center gap-1"
+                    className="p-1.5 -ml-1.5 rounded-lg text-[var(--muted-text)] hover:text-[var(--text-strong)] hover:bg-[var(--surface-ghost)] transition-colors flex items-center gap-1 cursor-pointer"
                     aria-label="Back to settings menu"
                   >
                     <ChevronLeft size={20} />
-                    <span className="text-xs text-zinc-400 font-medium">Settings</span>
+                    <span className="text-xs text-[var(--muted-text)] font-medium">Settings</span>
                   </button>
-                  <span className="font-semibold text-zinc-100 text-sm">
+                  <span className="font-semibold text-[var(--text-strong)] text-sm">
                     {TABS.find((t) => t.id === activeTab)?.label}
                   </span>
                   <button
                     type="button"
                     onClick={() => onOpenChange(false)}
-                    className="p-1.5 -mr-1 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
+                    className="p-1.5 -mr-1 rounded-lg text-[var(--muted-text)] hover:text-[var(--text-strong)] hover:bg-[var(--surface-ghost)] transition-colors cursor-pointer"
                     aria-label="Close settings"
                   >
                     <X size={18} />
                   </button>
                 </div>
               ) : (
-                <div className="flex items-center justify-between h-14 px-8 shrink-0 w-full border-b border-white/5">
-                  <span className="text-base font-semibold text-zinc-200">
+                <div className="flex items-center justify-between h-14 px-8 shrink-0 w-full border-b border-[var(--divider)]">
+                  <span className="text-base font-semibold text-[var(--text-strong)]">
                     {TABS.find((t) => t.id === activeTab)?.label}
                   </span>
                   <button
                     type="button"
                     onClick={() => onOpenChange(false)}
-                    className="p-1.5 -mr-2 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
+                    className="p-1.5 -mr-2 rounded-lg text-[var(--muted-text)] hover:text-[var(--text-strong)] hover:bg-[var(--surface-ghost)] transition-colors cursor-pointer"
                     aria-label="Close settings"
                   >
                     <X size={18} />
                   </button>
                 </div>
               )}
-              
+
               <div className={cn(
-                "flex-1 overflow-y-auto min-h-0 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent",
+                "flex-1 overflow-y-auto overscroll-contain min-h-0 custom-scrollbar",
                 isMobile ? "p-4 pb-8" : "px-8 pb-8"
               )}>
                 {activeTab === "account" && <AccountTab />}

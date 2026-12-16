@@ -124,7 +124,7 @@ export const TagInput = ({ note, className = "", addTrigger = 0 }: TagInputProps
   };
 
   return (
-    <div className={`inline-flex flex-wrap items-center gap-1.5 min-w-0 max-w-full ${className}`}>
+    <div className={`inline-flex flex-nowrap sm:flex-wrap items-center gap-1.5 shrink-0 sm:shrink sm:min-w-0 max-w-full ${className}`}>
       {tags.map((tag) => (
         <span
           key={tag}

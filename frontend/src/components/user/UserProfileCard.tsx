@@ -93,25 +93,28 @@ export const UserProfileCard = ({
     saveName(nameInput.trim());
   };
 
+  const neutralBadge =
+    "inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-[var(--surface-muted)] text-[var(--text-main)] border border-[var(--divider)]";
+
   return (
     <div
       className={cn(
-        "flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-white/4 border border-white/8 transition-all",
+        "flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[var(--card)] border border-[var(--divider)] transition-all",
         className
       )}
     >
       <div className="flex items-center gap-4 min-w-0 flex-1">
         {/* Avatar with optional verification ring */}
         <div className="relative shrink-0">
-          <Avatar className="h-14 w-14 border-2 border-indigo-500/30 shadow-lg">
+          <Avatar className="h-14 w-14 border-2 border-[color-mix(in_srgb,var(--accent-strong)_35%,transparent)] shadow-sm">
             <AvatarImage src={displayAvatar} referrerPolicy="no-referrer" />
-            <AvatarFallback className="bg-indigo-500/10 text-indigo-300 font-bold text-base">
+            <AvatarFallback className="bg-[var(--accent-soft)] text-[var(--accent-strong)] font-bold text-base">
               {initials}
             </AvatarFallback>
           </Avatar>
           {isVerified && (
             <div
-              className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-[#0f0f11] flex items-center justify-center text-white shadow-sm"
+              className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-[var(--card)] flex items-center justify-center text-white shadow-sm"
               title="Verified Account"
             >
               <ShieldCheck size={11} strokeWidth={2.5} />
@@ -132,7 +135,7 @@ export const UserProfileCard = ({
                     if (e.key === "Enter") handleConfirmEdit();
                     if (e.key === "Escape") handleCancelEdit();
                   }}
-                  className="flex-1 text-sm font-semibold bg-white/5 border border-indigo-500/50 rounded-lg px-2.5 py-1 text-white outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="flex-1 text-sm font-semibold bg-[var(--surface-muted)] border border-[color-mix(in_srgb,var(--accent-strong)_50%,transparent)] rounded-lg px-2.5 py-1 text-[var(--text-strong)] outline-none focus:ring-1 focus:ring-[var(--ring)]"
                   maxLength={50}
                   autoFocus
                 />
@@ -140,7 +143,7 @@ export const UserProfileCard = ({
                   type="button"
                   onClick={handleConfirmEdit}
                   disabled={isSaving || !nameInput.trim()}
-                  className="p-1 rounded-lg hover:bg-emerald-500/20 text-emerald-400 transition-colors disabled:opacity-40"
+                  className="p-1 rounded-lg hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors disabled:opacity-40 cursor-pointer"
                   title="Save name"
                 >
                   <Check size={15} />
@@ -148,7 +151,7 @@ export const UserProfileCard = ({
                 <button
                   type="button"
                   onClick={handleCancelEdit}
-                  className="p-1 rounded-lg hover:bg-white/10 text-zinc-400 transition-colors"
+                  className="p-1 rounded-lg hover:bg-[var(--surface-ghost)] text-[var(--muted-text)] transition-colors cursor-pointer"
                   title="Cancel edit"
                 >
                   <X size={15} />
@@ -156,12 +159,12 @@ export const UserProfileCard = ({
               </div>
             ) : (
               <>
-                <p className="font-semibold text-white truncate text-[15px]">{displayName}</p>
+                <p className="font-semibold text-[var(--text-strong)] truncate text-[15px]">{displayName}</p>
                 {editable && (
                   <button
                     type="button"
                     onClick={handleStartEdit}
-                    className="p-1 rounded-md text-zinc-500 hover:text-zinc-200 hover:bg-white/5 transition-colors shrink-0"
+                    className="p-1 rounded-md text-[var(--muted-text)] hover:text-[var(--text-strong)] hover:bg-[var(--surface-ghost)] transition-colors shrink-0 cursor-pointer"
                     title="Edit display name"
                   >
                     <Pencil size={13} />
@@ -172,16 +175,18 @@ export const UserProfileCard = ({
           </div>
 
           {/* Email */}
-          <p className="text-sm text-zinc-400 truncate mb-2">{displayEmail || (isStatsLoading ? "Loading..." : "No email associated")}</p>
+          <p className="text-sm text-[var(--muted-text)] truncate mb-2">
+            {displayEmail || (isStatsLoading ? "Loading..." : "No email associated")}
+          </p>
 
           {/* Badges: Verified status, Provider, Member since */}
           <div className="flex flex-wrap items-center gap-1.5">
             <span
               className={cn(
-                "inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full",
+                "inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full border",
                 isVerified
-                  ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
-                  : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                  ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25"
+                  : "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/25"
               )}
             >
               <CheckCircle2 size={10} />
@@ -189,19 +194,19 @@ export const UserProfileCard = ({
             </span>
 
             {provider === "google" ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20">
+              <span className={neutralBadge}>
                 <img src={GoogleIcon} alt="" className="h-2.5 w-2.5" />
                 Google
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-zinc-500/10 text-zinc-300 border border-zinc-500/20">
+              <span className={neutralBadge}>
                 <Mail size={10} />
                 Email
               </span>
             )}
 
             {showMemberSince && formattedMemberSince && (
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/5 text-zinc-400 border border-white/10">
+              <span className={neutralBadge}>
                 <Calendar size={10} />
                 Since {formattedMemberSince}
               </span>
@@ -210,15 +215,15 @@ export const UserProfileCard = ({
             {/* Plan Tier Badge */}
             <span
               className={cn(
-                "inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full capitalize",
+                "inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full capitalize border",
                 tier === "enterprise"
-                  ? "bg-purple-500/10 text-purple-300 border border-purple-500/25"
+                  ? "bg-[var(--accent-soft)] text-[var(--accent-strong)] border-[color-mix(in_srgb,var(--accent-strong)_25%,transparent)]"
                   : tier === "pro"
-                  ? "bg-amber-500/10 text-amber-300 border border-amber-500/25"
-                  : "bg-indigo-500/10 text-indigo-300 border border-indigo-500/20"
+                    ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25"
+                    : "bg-[var(--surface-muted)] text-[var(--muted-text)] border-[var(--divider)]"
               )}
             >
-              <Sparkles size={10} className={tier === "pro" || tier === "enterprise" ? "text-amber-400" : "text-indigo-400"} />
+              <Sparkles size={10} />
               {tier} Tier
             </span>
           </div>

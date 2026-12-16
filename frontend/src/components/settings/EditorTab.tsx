@@ -76,26 +76,26 @@ export const EditorTab = () => {
       </div>
 
       <SectionLabel>Editor Width</SectionLabel>
-            <div className="flex gap-2 flex-wrap">
-              {(
-                [
-                  { value: "comfortable", label: "Comfortable" },
-                  { value: "wide", label: "Wide" },
-                  { value: "full", label: "Full Width" },
-                ] as { value: EditorWidth; label: string }[]
-              ).map(({ value, label }) => (
-                <OptionChip
-                  key={value}
-                  label={label}
-                  value={value}
-                  current={editorWidth}
-                  onSelect={setEditorWidth}
-                />
-              ))}
-            </div>
+      <div className="flex gap-2 flex-wrap">
+        {(
+          [
+            { value: "comfortable", label: "Comfortable" },
+            { value: "wide", label: "Wide" },
+            { value: "full", label: "Full Width" },
+          ] as { value: EditorWidth; label: string }[]
+        ).map(({ value, label }) => (
+          <OptionChip
+            key={value}
+            label={label}
+            value={value}
+            current={editorWidth}
+            onSelect={setEditorWidth}
+          />
+        ))}
+      </div>
 
       <SectionLabel>Behavior</SectionLabel>
-      <div className="rounded-xl border border-white/8 bg-white/4 overflow-hidden px-4">
+      <div className="rounded-xl border border-[var(--divider)] bg-[var(--card)] overflow-hidden px-4">
         <ToggleRow
           label="Spell Check"
           description="Highlight spelling errors as you type"

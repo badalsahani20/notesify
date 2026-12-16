@@ -106,14 +106,14 @@ export const MemoryTab = () => {
   return (
     <div className="space-y-1">
       {/* Intro */}
-      <div className="rounded-xl border border-white/8 bg-white/4 p-4">
+      <div className="rounded-xl border border-[var(--divider)] bg-[var(--card)] p-4">
         <div className="flex items-start gap-3">
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-indigo-500/12 text-indigo-300">
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-strong)]">
             <Brain size={18} />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-zinc-200">What Iris remembers</p>
-            <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+            <p className="text-sm font-semibold text-[var(--text-strong)]">What Iris remembers</p>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--muted-text)]">
               Iris keeps lasting details you share — goals, preferences, projects and skills — so
               future replies feel personal. Memories are private to your account and only retrieved
               when relevant.
@@ -122,8 +122,8 @@ export const MemoryTab = () => {
         </div>
 
         {count > 0 && (
-          <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/5 pt-3">
-            <span className="text-xs text-zinc-500">
+          <div className="mt-4 flex items-center justify-between gap-3 border-t border-[var(--divider)] pt-3">
+            <span className="text-xs text-[var(--muted-text)]">
               {count} {count === 1 ? "memory" : "memories"} stored
             </span>
             <button
@@ -131,10 +131,10 @@ export const MemoryTab = () => {
               onClick={handleClear}
               disabled={clearMemories.isPending}
               className={cn(
-                "rounded-md px-2 py-1 text-xs font-medium transition-colors disabled:opacity-60",
+                "rounded-md px-2 py-1 text-xs font-medium transition-colors disabled:opacity-60 cursor-pointer",
                 confirmingClear
-                  ? "bg-red-500/15 text-red-400 hover:bg-red-500/25"
-                  : "text-zinc-500 hover:bg-white/5 hover:text-zinc-300"
+                  ? "bg-[color-mix(in_srgb,var(--destructive)_14%,transparent)] text-[var(--destructive)] hover:bg-[color-mix(in_srgb,var(--destructive)_22%,transparent)]"
+                  : "text-[var(--muted-text)] hover:bg-[var(--surface-ghost)] hover:text-[var(--text-strong)]"
               )}
             >
               {clearMemories.isPending
@@ -153,7 +153,7 @@ export const MemoryTab = () => {
           {[0, 1, 2].map((i) => (
             <div
               key={i}
-              className="h-20 animate-pulse rounded-xl border border-white/5 bg-white/4"
+              className="h-20 animate-pulse rounded-xl border border-[var(--divider)] bg-[var(--surface-muted)]"
             />
           ))}
         </div>
@@ -161,13 +161,13 @@ export const MemoryTab = () => {
 
       {/* Error */}
       {!isLoading && isError && (
-        <div className="mt-4 rounded-xl border border-white/8 bg-white/4 p-6 text-center">
-          <p className="text-sm text-zinc-300">Couldn't load your memories.</p>
+        <div className="mt-4 rounded-xl border border-[var(--divider)] bg-[var(--card)] p-6 text-center">
+          <p className="text-sm text-[var(--text-main)]">Couldn't load your memories.</p>
           <button
             type="button"
             onClick={() => refetch()}
             disabled={isFetching}
-            className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-indigo-300 transition-colors hover:text-indigo-200 disabled:opacity-60"
+            className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-[var(--accent-strong)] transition-colors hover:underline disabled:opacity-60 cursor-pointer"
           >
             <RotateCw size={14} className={isFetching ? "animate-spin" : undefined} />
             Try again
@@ -177,10 +177,10 @@ export const MemoryTab = () => {
 
       {/* Empty */}
       {!isLoading && !isError && count === 0 && (
-        <div className="mt-4 rounded-xl border border-dashed border-white/10 bg-white/5 p-8 text-center">
-          <Brain size={22} className="mx-auto text-zinc-600" />
-          <p className="mt-3 text-sm font-medium text-zinc-300">Nothing saved yet</p>
-          <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-zinc-500">
+        <div className="mt-4 rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--surface-muted)] p-8 text-center">
+          <Brain size={22} className="mx-auto text-[var(--muted-text)] opacity-70" />
+          <p className="mt-3 text-sm font-medium text-[var(--text-strong)]">Nothing saved yet</p>
+          <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-[var(--muted-text)]">
             Ask Iris to remember something — “remember that I'm preparing for GATE” — and it will
             show up here.
           </p>
@@ -202,7 +202,7 @@ export const MemoryTab = () => {
                 </span>
               </SectionLabel>
 
-              <div className="divide-y divide-white/5 overflow-hidden rounded-xl border border-white/8 bg-white/4">
+              <div className="divide-y divide-[var(--divider)] overflow-hidden rounded-xl border border-[var(--divider)] bg-[var(--card)]">
                 {items.map((memory) => {
                   const isDeleting =
                     deleteMemory.isPending && deleteMemory.variables === memory.id;
@@ -210,10 +210,10 @@ export const MemoryTab = () => {
                   return (
                     <div key={memory.id} className="flex items-start gap-3 px-4 py-3">
                       <div className="min-w-0 flex-1">
-                        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-zinc-200">
+                        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-[var(--text-main)]">
                           {memory.content}
                         </p>
-                        <p className="mt-1 text-[11px] text-zinc-500">
+                        <p className="mt-1 text-[11px] text-[var(--muted-text)]">
                           Saved {timeAgo(memory.createdAt)}
                         </p>
                       </div>
@@ -223,7 +223,7 @@ export const MemoryTab = () => {
                         disabled={isDeleting}
                         aria-label="Delete memory"
                         title="Delete memory"
-                        className="mt-0.5 shrink-0 rounded-md p-1.5 text-zinc-600 transition-colors hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40"
+                        className="mt-0.5 shrink-0 rounded-md p-1.5 text-[var(--muted-text)] opacity-70 transition-colors hover:bg-[color-mix(in_srgb,var(--destructive)_12%,transparent)] hover:text-[var(--destructive)] hover:opacity-100 disabled:opacity-40 cursor-pointer"
                       >
                         <Trash2 size={14} />
                       </button>

@@ -1,7 +1,7 @@
 import type { NormalizedRelease } from '../types/releases';
 import { normalizeGitHubRelease, FALLBACK_RELEASES } from '../lib/releaseNormalizer';
 
-const CACHE_KEY = 'notesify_releases_cache_v1';
+const CACHE_KEY = 'notesify_releases_cache_v2';
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
 interface CachedData {
@@ -10,6 +10,41 @@ interface CachedData {
 }
 
 let inMemoryCache: CachedData | null = null;
+
+function parseVersion(version: string): number[] {
+  return version
+    .replace(/^v/i, '')
+    .split(/[.-]/)
+    .map((part) => Number.parseInt(part, 10) || 0);
+}
+
+function compareVersions(a: string, b: string): number {
+  const left = parseVersion(a);
+  const right = parseVersion(b);
+  const length = Math.max(left.length, right.length);
+  for (let i = 0; i < length; i++) {
+    const diff = (left[i] || 0) - (right[i] || 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+/**
+ * Merges fetched releases with the bundled snapshot, de-duplicating by version.
+ * A newer bundled release (e.g. a release prepared in the repo before GitHub
+ * has it) stays visible, while matching versions prefer the remote record so
+ * live assets, body, and URLs always win once published.
+ */
+export function mergeReleases(remote: NormalizedRelease[]): NormalizedRelease[] {
+  const byVersion = new Map<string, NormalizedRelease>();
+  for (const release of FALLBACK_RELEASES) {
+    byVersion.set(release.version, release);
+  }
+  for (const release of remote) {
+    byVersion.set(release.version, release);
+  }
+  return [...byVersion.values()].sort((a, b) => compareVersions(b.version, a.version));
+}
 
 export async function fetchReleases(): Promise<NormalizedRelease[]> {
   // 1. Check in-memory cache
@@ -47,7 +82,7 @@ export async function fetchReleases(): Promise<NormalizedRelease[]> {
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data) && data.length > 0) {
-        const normalized = data.map(normalizeGitHubRelease);
+        const normalized = mergeReleases(data.map(normalizeGitHubRelease));
         saveToCache(normalized);
         return normalized;
       }
@@ -69,7 +104,7 @@ export async function fetchReleases(): Promise<NormalizedRelease[]> {
     if (ghRes.ok) {
       const ghData = await ghRes.json();
       if (Array.isArray(ghData) && ghData.length > 0) {
-        const normalized = ghData.map(normalizeGitHubRelease);
+        const normalized = mergeReleases(ghData.map(normalizeGitHubRelease));
         saveToCache(normalized);
         return normalized;
       }

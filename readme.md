@@ -31,15 +31,18 @@ The goal is to make capturing, exploring, and reviewing knowledge feel like one 
 |---|---|
 | Rich-text editor (TipTap/ProseMirror) | Live |
 | Notes, notebooks, tags, search, trash | Live |
+| Offline-first todos (`Up Next` & `Add as Todo`) | Live |
+| FreeDict word lookup & translations | Live |
 | Iris chat + inline AI actions | Live |
 | Quiz and flashcard generation from notes | Live |
 | Offline-first desktop (Electron) | Live, Windows |
-| PDF export + Android share sheet | Live |
+| PDF & Markdown export, note import (`.md`, `.txt`, `.html`) | Live |
+| AI auto-tagging on note creation & updates | Live |
 | Public note sharing | Live |
 | Android app (Capacitor) | Live, APK on GitHub Releases |
 | Real-time collaboration | Planned |
 | Paid plans | Not implemented |
-The detailed version history lives in [docs/releases.md](docs/releases.md).
+The detailed version history lives in [docs/releases.md](docs/releases.md). Export and import design notes are in [docs/note-export-and-import.md](docs/note-export-and-import.md).
 
 ---
 
@@ -127,7 +130,7 @@ The design, the rejected alternatives, and the remaining limits are documented i
 | Cache | Upstash Redis (note/folder lists, share pages, OAuth state) |
 | Auth | Passport, JWT, refresh rotation, PKCE for desktop OAuth |
 | AI | OpenRouter, Google Gemini, Groq |
-| Desktop | Electron 33 + electron-builder (NSIS) |
+| Desktop | Electron 33, electron-builder (NSIS), electron-updater |
 | Media | Cloudinary |
 | Email | Nodemailer |
 ---
@@ -137,24 +140,38 @@ The design, the rejected alternatives, and the remaining limits are documented i
 fullstack-notes/
 ├── backend/
 │   └── src/
+│       ├── benchmarks/        # Performance & latency benchmarks
 │       ├── controllers/       # HTTP handlers
 │       ├── middleware/        # Auth, verification, AI rate limits
-│       ├── models/            # Mongoose schemas (users, notes, folders, quizzes, flashcards)
+│       ├── models/            # Mongoose schemas (users, notes, folders, quizzes, flashcards, todos)
 │       ├── routes/            # Express routers
-│       ├── services/          # Notes, study, memory, title generation
+│       ├── scripts/           # Maintenance & migration scripts
+│       ├── services/          # Notes, todos, study, memory, title generation
 │       │   └── ai/            # Router, transports, agent loop, streaming
 │       └── utils/
 ├── frontend/
+│   ├── android/               # Capacitor Android project
 │   └── src/
-│       ├── components/        # Editor, chat, notes, folders, study, ui
+│       ├── api/               # Typed HTTP clients
+│       ├── assets/            # Static images and icons
+│       ├── components/        # Editor, chat, notes, folders, study, desktop, ui
+│       ├── context/           # React context providers
 │       ├── database/          # Dexie schemas
+│       ├── datasources/       # Local & remote data sources
 │       ├── extensions/        # Custom TipTap extensions
-│       ├── hooks/             # Query, AI, notes, study
-│       ├── services/          # Sync, conflict resolution, PDF, AI clients
+│       ├── hooks/             # Query, AI, notes, study, Capacitor, updates
+│       ├── lib/               # API, connectivity, desktop & auth helpers
+│       ├── pages/             # Route views
+│       ├── providers/         # Session & app providers
+│       ├── repositories/      # Hybrid offline-first repositories
+│       ├── services/          # Sync, conflict resolution, PDF, AI & update clients
 │       ├── store/             # Zustand stores
+│       ├── tools/             # Client-side AI tool handlers
 │       └── utils/
+├── build/                     # Installer icons & NSIS script
 ├── desktop/                   # Electron main, preload, offline screen
-└── landing/                   # Marketing site, docs, privacy, terms
+├── docs/                      # Architecture & release notes
+└── landing/                   # Marketing site, docs, releases API, privacy, terms
 ```
 
 ---
@@ -246,6 +263,8 @@ npm install
 npm run desktop:dev        # backend + frontend + Electron
 npm run build:desktop      # Windows installer in dist-desktop-build/
 ```
+
+Packaged desktop builds check GitHub Releases via `electron-updater` (`desktop/main.js`), download updates in the background, and prompt to restart and install (`DesktopUpdateToast`). Native Android builds check `notesify.in/api/releases` every 12 hours (`useAndroidUpdateCheck`) and open the download page when a newer APK is published.
 
 ### Tests and checks
 ```bash

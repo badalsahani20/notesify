@@ -1,6 +1,6 @@
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowDownToLine, ExternalLink, X } from "lucide-react";
+import { ArrowDownToLine, ExternalLink, RotateCw, X } from "lucide-react";
 import { useDesktopUpdateStore } from "@/store/useDesktopUpdateStore";
 import { isDesktopApp } from "@/lib/desktop";
 import notesifyLogo from "@/assets/notesify-favicon.svg";
@@ -11,12 +11,14 @@ export const DesktopUpdateToast: React.FC = () => {
     latestRelease,
     dismissedVersion,
     dismissUpdate,
+    installAndRestart,
     openDownload,
     openReleaseNotes,
   } = useDesktopUpdateStore();
 
   const isDesktop = isDesktopApp();
-  const isAvailable = status === "available" && latestRelease;
+  const isDownloaded = status === "downloaded" && latestRelease;
+  const isAvailable = (status === "available" || status === "downloaded") && latestRelease;
   const isDismissed = dismissedVersion === latestRelease?.version;
 
   if (!isDesktop || !isAvailable || isDismissed) {
@@ -32,9 +34,11 @@ export const DesktopUpdateToast: React.FC = () => {
     rawName.toLowerCase() === `notesify v${latestRelease.version}` ||
     rawName.toLowerCase() === `notesify ${latestRelease.version}`;
 
-  const descriptionText = isGenericName
-    ? "A new update is available with 60fps streaming, inline slash AI commands, and performance improvements."
-    : rawName;
+  const descriptionText = isDownloaded
+    ? "Downloaded in the background. Restart Notesify to install."
+    : isGenericName
+      ? "A new update is available with performance and stability improvements."
+      : rawName;
 
   return (
     <AnimatePresence>
@@ -77,11 +81,20 @@ export const DesktopUpdateToast: React.FC = () => {
               <div className="mt-3 flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={openDownload}
+                  onClick={isDownloaded ? installAndRestart : openDownload}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-950 bg-white hover:bg-zinc-200 active:scale-[0.98] transition-all shadow-[0_1px_2px_rgba(0,0,0,0.2)] cursor-pointer"
                 >
-                  <ArrowDownToLine size={13} className="stroke-[2.5]" />
-                  <span>Download update</span>
+                  {isDownloaded ? (
+                    <>
+                      <RotateCw size={13} className="stroke-[2.5]" />
+                      <span>Restart to update</span>
+                    </>
+                  ) : (
+                    <>
+                      <ArrowDownToLine size={13} className="stroke-[2.5]" />
+                      <span>Download update</span>
+                    </>
+                  )}
                 </button>
 
                 <button

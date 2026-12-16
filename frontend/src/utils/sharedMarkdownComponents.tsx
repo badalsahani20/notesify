@@ -15,6 +15,11 @@ const TONE_TEXT_CLASS: Record<string, string> = {
   purple: "text-violet-700 dark:text-violet-300",
   rose: "text-rose-700 dark:text-rose-300",
   red: "text-rose-700 dark:text-rose-300",
+  neutral: "text-stone-700 dark:text-stone-300",
+  gray: "text-stone-700 dark:text-stone-300",
+  stone: "text-stone-700 dark:text-stone-300",
+  important: "text-amber-800 dark:text-amber-200 font-semibold",
+  critical: "text-rose-700 dark:text-rose-300 font-semibold",
 };
 
 const TONE_MARK_CLASS: Record<string, string> = {
@@ -28,6 +33,13 @@ const TONE_MARK_CLASS: Record<string, string> = {
   purple: "bg-violet-500/15 text-violet-800 dark:text-violet-200 px-1 py-0.5 rounded",
   rose: "bg-rose-500/15 text-rose-800 dark:text-rose-200 px-1 py-0.5 rounded",
   red: "bg-rose-500/15 text-rose-800 dark:text-rose-200 px-1 py-0.5 rounded",
+  neutral: "bg-stone-500/15 text-stone-800 dark:bg-stone-400/15 dark:text-stone-200 px-1 py-0.5 rounded",
+  gray: "bg-stone-500/15 text-stone-800 dark:bg-stone-400/15 dark:text-stone-200 px-1 py-0.5 rounded",
+  stone: "bg-stone-500/15 text-stone-800 dark:bg-stone-400/15 dark:text-stone-200 px-1 py-0.5 rounded",
+  important:
+    "bg-amber-500/25 text-amber-950 dark:bg-amber-400/25 dark:text-amber-100 font-semibold px-1.5 py-0.5 rounded ring-1 ring-amber-500/35",
+  critical:
+    "bg-rose-500/25 text-rose-950 dark:bg-rose-500/25 dark:text-rose-100 font-semibold px-1.5 py-0.5 rounded ring-1 ring-rose-500/40",
 };
 
 export const MarkdownLink = ({ href, children, ...props }: any) => {
@@ -109,8 +121,8 @@ export const sharedMarkdownComponents = (isStreaming = false) => ({
     );
   },
   mark({ children, className, ...props }: any) {
-    const tone = String(props["data-tone"] || props["data-color"] || "amber").toLowerCase();
-    const toneClass = TONE_MARK_CLASS[tone] || TONE_MARK_CLASS.amber;
+    const tone = String(props["data-tone"] || props["data-color"] || "neutral").toLowerCase();
+    const toneClass = TONE_MARK_CLASS[tone] || TONE_MARK_CLASS.neutral;
     return (
       <mark className={`${toneClass} ${className || ""}`.trim()} {...props}>
         {children}

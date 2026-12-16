@@ -40,10 +40,13 @@ function getHighlightIcon(tag: string) {
   if (lower.includes('telemetry') || lower.includes('stream')) return Radio;
   if (lower.includes('architecture') || lower.includes('routing')) return Cpu;
   if (lower.includes('local') || lower.includes('offline')) return WifiOff;
-  if (lower.includes('desktop') || lower.includes('ui')) return Laptop;
+  if (lower.includes('editor') || lower.includes('word')) return FileText;
+  if (lower.includes('mobile') || lower.includes('android')) return Zap;
+  if (lower.includes('desktop') || lower.includes('ui') || lower.includes('design')) return Laptop;
   if (lower.includes('security') || lower.includes('auth')) return ShieldCheck;
   if (lower.includes('web') || lower.includes('search')) return Search;
   if (lower.includes('navigation') || lower.includes('title')) return Zap;
+  if (lower.includes('workspace') || lower.includes('productivity')) return CheckCircle2;
   return Sparkles;
 }
 
@@ -139,7 +142,7 @@ export const DownloadPage = () => {
     <div className="min-h-screen flex flex-col bg-[#08080a] text-stone-200 selection:bg-white/20 font-sans relative overflow-x-hidden">
       <SEO 
         title={`Download Notesify for ${platform.name} — ${latestRelease.version}`}
-        description={`Download Notesify desktop app for ${platform.name}. Official release ${latestRelease.version} featuring bounded agentic reasoning, on-demand contextual retrieval, and offline-first notes.`}
+        description={`Download Notesify for ${platform.name}. Official ${latestRelease.version} release featuring ${latestRelease.highlights.slice(0, 3).map((h) => h.title).join(', ')}.`}
         path={`/download/${selectedOS}`}
       />
       
@@ -375,7 +378,7 @@ export const DownloadPage = () => {
                   <div 
                     key={idx}
                     className={`rounded-2xl p-6 border border-white/10 bg-neutral-900/80 hover:bg-neutral-900/95 backdrop-blur-xl shadow-xl transition-all duration-200 relative overflow-hidden group hover:border-white/20 hover:-translate-y-0.5 ${
-                      idx === 0 ? 'lg:col-span-2 border-white/20' : ''
+                      idx === 0 && latestRelease.highlights.length % 3 !== 0 ? 'lg:col-span-2 border-white/20' : ''
                     }`}
                   >
                     <div className="flex items-center justify-between mb-4">

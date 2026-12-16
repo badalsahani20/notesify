@@ -103,7 +103,6 @@ const AiResultDialog = ({ result, onApply, onClose }: AiResultDialogProps) => {
   return (
     <motion.div
       data-ai-result-dialog="true"
-      layout
       drag={!activeExpanded}
       dragControls={dragControls}
       dragListener={false}
@@ -113,7 +112,7 @@ const AiResultDialog = ({ result, onApply, onClose }: AiResultDialogProps) => {
       exit={{ opacity: 0, y: 8, scale: 0.98 }}
       transition={{ type: "spring", stiffness: 350, damping: 28 }}
       className={cn(
-        "fixed z-[85] rounded-2xl border border-[var(--divider)] bg-[var(--panel-bg-strong)] text-[var(--text-main)] shadow-[0_20px_54px_rgba(0,0,0,0.45)] backdrop-blur-xl overflow-hidden flex flex-col transition-[width,height] duration-200",
+        "fixed z-[85] rounded-2xl border border-[var(--divider)] bg-[var(--panel-bg-strong)] text-[var(--text-main)] shadow-xl sm:shadow-[0_20px_54px_rgba(0,0,0,0.45)] overflow-hidden flex flex-col will-change-transform",
         activeExpanded
           ? "top-16 right-6 sm:right-10 w-[820px] max-w-[calc(100vw-32px)]"
           : "top-16 left-3 right-3 sm:left-auto sm:right-8 sm:top-20 w-auto sm:w-[500px] max-w-[calc(100vw-24px)]"

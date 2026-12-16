@@ -1,5 +1,5 @@
 import React from "react";
-import { Streamdown } from "streamdown";
+import { Streamdown, type AllowedTags } from "streamdown";
 // @streamdown/code pulls in full shiki (12,000+ language modules) causing OOM during build.
 // streamingMarkdownComponents.code already overrides code blocks with custom MarkdownCodeBlock.
 import { cjk } from "@streamdown/cjk";
@@ -60,6 +60,10 @@ interface MarkdownProps {
 
 const streamingMarkdownComponents = createIrisMarkdownComponents(true);
 const streamingPlugins = { math, cjk };
+const streamingAllowedTags: AllowedTags = {
+  span: ["dataTone", "dataColor"],
+  mark: ["dataTone", "dataColor"],
+};
 const streamAnimation = {
   animation: "fadeIn" as const,
   duration: 150,
@@ -98,6 +102,7 @@ const StreamingMessageText = React.memo(({ text }: { text: string }) => {
       animated={streamAnimation}
       isAnimating
       plugins={streamingPlugins}
+      allowedTags={streamingAllowedTags}
       components={streamingMarkdownComponents}
       className="break-words"
     >

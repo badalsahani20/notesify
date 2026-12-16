@@ -53,7 +53,7 @@ const AppHeader = ({ theme, onToggleTheme, onMenuOpen }: AppHeaderProps) => {
           <button
             type="button"
             onClick={onMenuOpen}
-            className="flex h-8.5 w-8.5 items-center justify-center rounded-lg border border-white/10 bg-zinc-900/90 text-zinc-300 hover:text-white hover:bg-zinc-800 transition-all cursor-pointer active:scale-95 shadow-sm"
+            className="flex h-8.5 w-8.5 items-center justify-center rounded-lg border border-[var(--divider)] bg-[var(--panel-bg-strong)] text-[var(--text-main)] hover:text-[var(--text-strong)] hover:bg-[var(--surface-ghost)] dark:border-white/10 dark:bg-zinc-900/90 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-zinc-800 transition-all cursor-pointer active:scale-95 shadow-sm"
             aria-label="Toggle sidebar"
             title="Toggle sidebar"
           >
@@ -62,7 +62,7 @@ const AppHeader = ({ theme, onToggleTheme, onMenuOpen }: AppHeaderProps) => {
           <button
             type="button"
             onClick={onMenuOpen}
-            className="text-[1.05rem] font-semibold tracking-[-0.03em] whitespace-nowrap text-white hover:text-zinc-200 transition-colors cursor-pointer text-left"
+            className="text-[1.05rem] font-semibold tracking-[-0.03em] whitespace-nowrap text-[var(--text-strong)] hover:opacity-75 transition-colors cursor-pointer text-left"
           >
             Notesify
           </button>

@@ -5,23 +5,19 @@ import { useNotesQuery } from "@/hooks/notes/useNotesQuery";
 import {
   useCreateNoteMutation,
   useDeleteNoteMutation,
+  useMoveNoteToFolderMutation,
   useToggleArchiveMutation,
   useTogglePinMutation,
 } from "@/hooks/notes/useNotesMutations";
 import NoteCard from "@/components/notes/NoteCard";
 import FolderHeader from "./FolderHeader";
 import FolderToolbar from "./FolderToolbar";
-import { Folder as FolderIcon, Plus, FileText, MoreHorizontal, Search, ChevronRight } from "lucide-react";
+import FolderCard from "./FolderCard";
+import { Plus, FileText, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getFolderColor, type FolderColor } from "@/utils/folderColors";
+import { type FolderColor } from "@/utils/folderColors";
 import { FolderFormDialog } from "./FolderFormDialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import emptyNotebooksImg from "@/assets/empty-notebooks.png";
 import {
   Dialog,
   DialogContent,
@@ -30,13 +26,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-
-function formatCardDate(dateString?: string): string {
-  if (!dateString) return "Recently";
-  const date = new Date(dateString);
-  if (isNaN(date.getTime())) return "Recently";
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
 
 export const FolderWorkspace: React.FC = () => {
   const { folderId } = useParams<{ folderId?: string }>();
@@ -47,6 +36,7 @@ export const FolderWorkspace: React.FC = () => {
   const { mutateAsync: deleteNote } = useDeleteNoteMutation();
   const { mutateAsync: togglePin } = useTogglePinMutation();
   const { mutateAsync: toggleArchive } = useToggleArchiveMutation();
+  const { mutate: moveNote } = useMoveNoteToFolderMutation();
   const [stableNow] = useState(() => Date.now());
 
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -62,47 +52,7 @@ export const FolderWorkspace: React.FC = () => {
 
   const isRoot = !folderId;
 
-  // Fallback demo folders for offline preview if database hasn't loaded folders yet
-  const demoFolders = useMemo(() => [
-    {
-      _id: "demo-personal",
-      name: "Personal & Ideas",
-      color: "blue",
-      version: 1,
-      isDeleted: false,
-      updatedAt: new Date().toISOString(),
-      createdAt: new Date().toISOString(),
-    },
-    {
-      _id: "demo-engineering",
-      name: "Frontend Architecture",
-      color: "violet",
-      version: 1,
-      isDeleted: false,
-      updatedAt: new Date(Date.now() - 3600000 * 4).toISOString(),
-      createdAt: new Date().toISOString(),
-    },
-    {
-      _id: "demo-interview",
-      name: "Interview Prep",
-      color: "emerald",
-      version: 1,
-      isDeleted: false,
-      updatedAt: new Date(Date.now() - 3600000 * 24).toISOString(),
-      createdAt: new Date().toISOString(),
-    },
-    {
-      _id: "demo-leetcode",
-      name: "LeetCode BrainStorm",
-      color: "amber",
-      version: 1,
-      isDeleted: false,
-      updatedAt: new Date(Date.now() - 3600000 * 48).toISOString(),
-      createdAt: new Date().toISOString(),
-    },
-  ], []);
-
-  const availableFolders = folders.length > 0 ? folders : demoFolders;
+  const availableFolders = folders;
 
   const currentFolder = useMemo(() => {
     if (isRoot) return null;
@@ -219,18 +169,25 @@ export const FolderWorkspace: React.FC = () => {
             )}
 
             {availableFolders.length === 0 ? (
-              <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[var(--divider)] bg-[var(--surface-muted)] py-14 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--surface-ghost)] border border-[var(--divider)] text-[var(--muted-text)]">
-                  <FolderIcon className="h-6 w-6 text-blue-400" />
+              <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-[var(--divider)] bg-[var(--surface-muted)] px-6 py-14 text-center">
+                <div className="h-56 w-56 sm:h-64 sm:w-64 select-none">
+                  <img
+                    src={emptyNotebooksImg}
+                    alt="Minimalist notebooks and pen illustration"
+                    className="h-full w-full object-contain select-none"
+                    draggable={false}
+                  />
                 </div>
-                <div>
-                  <p className="text-sm font-medium text-[var(--text-strong)]">No notebooks yet</p>
-                  <p className="mt-0.5 text-xs text-[var(--muted-text)]">Create a notebook to organize your workspace.</p>
+                <div className="max-w-sm">
+                  <p className="text-base font-semibold text-[var(--text-strong)]">No notebooks yet</p>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--muted-text)]">
+                    Organize your notes, drafts, and study guides into dedicated notebooks.
+                  </p>
                 </div>
                 <Button
                   onClick={() => setIsNewFolderOpen(true)}
                   size="sm"
-                  className="mt-2 bg-white text-zinc-950 font-semibold hover:bg-zinc-200 rounded-lg text-xs dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                  className="mt-1 bg-white text-zinc-950 font-semibold hover:bg-zinc-200 rounded-lg text-xs dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
                 >
                   <Plus className="mr-1 h-3.5 w-3.5" />
                   Create Notebook
@@ -244,9 +201,7 @@ export const FolderWorkspace: React.FC = () => {
                     f.name.toLowerCase().includes(notebookFilter.trim().toLowerCase())
                   )
                   .map((f) => {
-                    const color = getFolderColor(f.color);
                     const fNotes = notes.filter((n) => n.folder === f._id && !n.isDeleted && !n.isArchived);
-                    const count = fNotes.length;
                     const validTitles = fNotes
                       .slice(0, 2)
                       .map((n) => n.title?.trim())
@@ -254,68 +209,19 @@ export const FolderWorkspace: React.FC = () => {
                     const previewSnippet = validTitles.length > 0 ? validTitles.join(", ") : null;
 
                     return (
-                      <div
+                      <FolderCard
                         key={f._id}
+                        folder={f}
+                        variant="row"
+                        isActive={false}
+                        noteCount={fNotes.length}
+                        previewSnippet={previewSnippet}
                         onClick={() => navigate(`/folders/${f._id}`)}
-                        className="group flex items-center justify-between gap-3 px-3.5 py-3 cursor-pointer transition-colors hover:bg-[var(--surface-ghost)]"
-                      >
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <div
-                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border"
-                            style={{
-                              backgroundColor: `${color}18`,
-                              borderColor: `${color}30`,
-                            }}
-                          >
-                            <FolderIcon className="h-4 w-4" style={{ color }} />
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <h3 className="text-sm font-semibold text-[var(--text-strong)] truncate">
-                              {f.name}
-                            </h3>
-                            <p className="text-xs text-[var(--muted-text)] truncate mt-0.5">
-                              {previewSnippet ? `${previewSnippet} · ` : ""}
-                              Updated {formatCardDate(f.updatedAt)}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-                          <span className="rounded-full px-2 py-0.5 text-[11px] font-medium bg-[var(--surface-ghost)] text-[var(--muted-text)] border border-[var(--divider)] tabular-nums">
-                            {count} {count === 1 ? "note" : "notes"}
-                          </span>
-
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <button
-                                type="button"
-                                className="sm:opacity-0 sm:group-hover:opacity-100 p-1 rounded text-[var(--muted-text)] hover:text-[var(--text-strong)] hover:bg-[var(--surface-ghost)] transition-all cursor-pointer"
-                                aria-label="Notebook options"
-                              >
-                                <MoreHorizontal size={14} />
-                              </button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-32">
-                              <DropdownMenuItem onClick={() => navigate(`/folders/${f._id}`)}>
-                                Open
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => setRenameTarget(f)}>
-                                Rename
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                onClick={() => setDeleteTarget(f)}
-                                className="text-red-400 focus:text-red-400"
-                              >
-                                Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-
-                          <ChevronRight size={14} className="text-[var(--muted-text)] opacity-60 hidden sm:block" />
-                        </div>
-                      </div>
+                        onOpen={() => navigate(`/folders/${f._id}`)}
+                        onRename={() => setRenameTarget(f)}
+                        onDelete={() => setDeleteTarget(f)}
+                        onDropNote={(noteId, version) => moveNote({ noteId, folderId: f._id, version })}
+                      />
                     );
                   })}
               </div>

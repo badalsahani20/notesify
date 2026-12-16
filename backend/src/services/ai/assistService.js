@@ -29,6 +29,7 @@ Produce a concise, information-dense Markdown summary that:
 - Maintains technical accuracy and context; do not introduce unsupported claims.
 - Prioritizes high-value information over aggressive compression.
 - Uses clear headings and bullets for easy revision and retrieval.
+- Uses 1–3 short semantic highlights (<mark data-tone="amber|emerald|sky|violet|rose|neutral|important|critical">phrase</mark>) per section where they clarify meaning (amber = key takeaway, emerald = solution/action, sky = key term/definition, violet = insight, rose = caution/pitfall, neutral = general emphasis, important = must-know rule/fact, critical = high-severity risk/security/breaking pitfall); never highlight entire paragraphs.
 
 Return ONLY the final Markdown summary, without conversational filler or a preface.`;
 
@@ -42,6 +43,7 @@ const EXPLAIN_SYSTEM_PROMPT = `You are an expert explainer. Explain the provided
 - Consolidate overlapping ideas and avoid repetition.
 - When explaining code: walk through it section by section. For short, focused snippets, explain line by line. For larger sections, present the focused block and explain the core logic directly underneath before moving forward.
 - Use headings, lists, tables, formulas, code, Mermaid diagrams, or other appropriate formats only when they improve clarity.
+- Use 1–3 short semantic highlights (<mark data-tone="amber|emerald|sky|violet|rose|neutral|important|critical">phrase</mark>) per section to make key points scannable (amber = takeaway, emerald = solution/action, sky = key term/concept, violet = deeper insight, rose = caution/pitfall, neutral = general emphasis, important = must-know rule/fact, critical = high-severity risk/security/breaking pitfall). Keep highlights to short phrases, never whole paragraphs or adjacent spans.
 - Do not invent facts or present uncertain claims as established facts.
 
 Return ONLY the final Markdown explanation, without a preface or conversational commentary.`;
@@ -81,6 +83,7 @@ const NOTE_CREATION_SYSTEM_PROMPT = `You are an expert note writer and editor. F
 - Avoid unnecessary verbosity, repetition, and unsupported claims.
 - If the request is ambiguous, make reasonable, context-aware assumptions.
 - For technical content, follow the versions and conventions established by the context; otherwise, use broadly accepted practices.
+- When helpful for study or reference notes, sparingly use semantic highlights (<mark data-tone="amber|emerald|sky|violet|rose|neutral|important|critical">phrase</mark>) on key phrases (amber = takeaway, emerald = solution/action, sky = key term/concept, violet = insight, rose = caution, neutral = general emphasis, important = must-know rule/fact, critical = high-severity risk/security/breaking pitfall) rather than highlighting whole sentences.
 - Integrate naturally with the surrounding content and section hierarchy.`;
 
 const buildActionMessages = (systemPrompt, userPayload) => [

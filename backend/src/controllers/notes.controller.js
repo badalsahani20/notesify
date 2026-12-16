@@ -2,85 +2,13 @@ import * as NoteService from "../services/notes.service.js";
 import * as DeltaSyncService from "../services/deltaSync.service.js";
 import catchAsync from "../utils/catchAsync.js";
 import mongoose from "mongoose";
-import { redis } from "../../config/redis.js";
 import { sanitizeNoteHtml } from "../utils/sanitizeNoteHtml.js";
 import { generateTitleFromText } from "../services/title.service.js";
-import Notes from "../models/notes.model.js";
 import { stripHtml } from "../utils/stripHtml.js";
-import { generateEmbedding } from "../services/embeddingService.js";
 import { normalizeTags } from "../utils/normalizeTags.js";
 
-const clearNoteCaches = async (userId) =>
-  Promise.all([
-    redis.del(`notes:${userId}`),
-    redis.del(`notes:archive:${userId}`),
-  ]).catch((err) => console.warn("[Redis] clearNoteCaches failed:", err?.message || err));
+const { clearNoteCaches, clearSharedNoteCache } = NoteService;
 
-const clearSharedNoteCache = async (slug) => {
-  if (slug) {
-    try {
-      await redis.del(`shared_note:${slug}`);
-    } catch (err) {
-      console.warn("[Redis] clearSharedNoteCache failed:", err?.message || err);
-    }
-  }
-};
-
-const queueNoteEmbedding = (note, userId) => {
-  if (!note || !note.content) return;
-
-  const plainText = stripHtml(note.content).trim();
-  if (plainText.length < 10) return;
-
-  generateEmbedding(plainText)
-    .then(async (embedding) => {
-      if (embedding) {
-        await Notes.updateOne(
-          { _id: note._id, user: userId },
-          { $set: { embedding, lastEmbeddedAt: new Date() } }
-        ).exec();
-      }
-    })
-    .catch((err) => console.error("[AutoEmbed] failed:", err));
-};
-
-const DEFAULT_NOTE_TITLES = ["Untitled Note", "Untitled"];
-
-const queueAutoTitleGeneration = (note, userId) => {
-  if (!note || !DEFAULT_NOTE_TITLES.includes(note.title) || !note.content) {
-    return;
-  }
-
-  const plainText = stripHtml(note.content).trim();
-  if (plainText.length < 120) {
-    return;
-  }
-
-  // Pure function contract: Input content -> Output title string.
-  // The caller (controller) handles updating the database model.
-  generateTitleFromText(plainText)
-    .then(async (generatedTitle) => {
-      const normalizedTitle = generatedTitle?.trim();
-      if (!normalizedTitle || DEFAULT_NOTE_TITLES.includes(normalizedTitle)) {
-        return;
-      }
-
-      const updated = await Notes.findOneAndUpdate(
-        {
-          _id: note._id,
-          user: userId,
-          title: { $in: DEFAULT_NOTE_TITLES },
-        },
-        { title: normalizedTitle },
-        { new: true }
-      ).exec();
-
-      if (updated) {
-        await clearNoteCaches(userId);
-      }
-    })
-    .catch((err) => console.error("[AutoTitle] failed:", err));
-};
 
 export const generateNoteTitleController = catchAsync(async (req, res) => {
   const { content } = req.body;
@@ -98,87 +26,13 @@ export const generateNoteTitleController = catchAsync(async (req, res) => {
 });
 
 export const getAllNotes = catchAsync(async (req, res) => {
-    const userId = req.user._id;
-    const cacheKey = `notes:${userId}`;
-    const lockKey = `lock:notes:${userId}`;
-
-    try {
-      // Check cache
-      const cachedNotes = await redis.get(cacheKey);
-
-      if (cachedNotes) {
-        // Upstash automatically parses objects
-        return res.status(200).json(cachedNotes);
-      }
-
-      const lock = await redis.set(lockKey, "1", { nx: true, ex: 5 });
-
-      if (lock) {
-        // 2. If not in cache, fetch from database
-        const notes = await NoteService.findUserNotes(userId);
-        if (!notes || notes.length === 0) {
-          await redis.del(lockKey).catch(() => {});
-          return res.status(200).json([]);
-        }
-
-        await redis.set(cacheKey, notes, { ex: 3600 }).catch(() => {});
-        await redis.del(lockKey).catch(() => {});
-
-        return res.status(200).json(notes);
-      } else {
-        // Another request is fetching DB
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        const retryCache = await redis.get(cacheKey);
-
-        if (retryCache) {
-          return res.status(200).json(retryCache);
-        }
-
-        // Fallback if cache still empty
-        const notes = await NoteService.findUserNotes(userId);
-        return res.status(200).json(notes);
-      }
-    } catch (err) {
-      console.warn("[getAllNotes] Redis cache error, falling back to DB:", err.message || err);
-      const notes = await NoteService.findUserNotes(userId);
-      return res.status(200).json(notes || []);
-    }
+  const notes = await NoteService.getCachedUserNotes(req.user._id);
+  return res.status(200).json(notes);
 });
 
 export const getArchivedNotes = catchAsync(async (req, res) => {
-    const userId = req.user._id;
-    const cacheKey = `notes:archive:${userId}`;
-    const lockKey = `lock:notes:archive:${userId}`;
-
-    try {
-      const cachedNotes = await redis.get(cacheKey);
-      if (cachedNotes) {
-        return res.status(200).json(cachedNotes);
-      }
-
-      const lock = await redis.set(lockKey, "1", { nx: true, ex: 5 });
-
-      if (lock) {
-        const notes = await NoteService.findArchivedNotes(userId);
-        await redis.set(cacheKey, notes || [], { ex: 3600 }).catch(() => {});
-        await redis.del(lockKey).catch(() => {});
-        return res.status(200).json(notes || []);
-      }
-
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      const retryCache = await redis.get(cacheKey);
-
-      if (retryCache) {
-        return res.status(200).json(retryCache);
-      }
-
-      const notes = await NoteService.findArchivedNotes(userId);
-      return res.status(200).json(notes);
-    } catch (err) {
-      console.warn("[getArchivedNotes] Redis cache error, falling back to DB:", err.message || err);
-      const notes = await NoteService.findArchivedNotes(userId);
-      return res.status(200).json(notes || []);
-    }
+  const notes = await NoteService.getCachedArchivedNotes(req.user._id);
+  return res.status(200).json(notes);
 });
 
 export const syncNotes = catchAsync(async (req, res) => {
@@ -414,72 +268,9 @@ export const toggleNoteShare = catchAsync(async (req, res) => {
 })
 
 export const getSharedNote = catchAsync(async (req, res) => {
-  const { slug } = req.params;
-  const cacheKey = `shared_note:${slug}`;
-        
-  // 1. Try serving from Redis cache (with graceful fallback if Redis fails)
-  try {
-    const cachedData = await redis.get(cacheKey);
-
-    if (cachedData) {
-      const parsedCache = typeof cachedData === "string" ? JSON.parse(cachedData) : cachedData;
-      
-      // Background view increment. This is not a content change, so it must
-      // not bump updatedAt or delta sync would re-download unchanged notes.
-      if (parsedCache.noteId) {
-        Notes.updateOne({ _id: parsedCache.noteId }, { $inc: { shareViews: 1 } })
-          .setOptions({ timestamps: false })
-          .catch(console.error);
-      }
-
-      return res.status(200).json({
-        title: parsedCache.title,
-        content: parsedCache.content,
-        updatedAt: parsedCache.updatedAt
-      });
-    }
-  } catch (cacheErr) {
-    console.warn("[getSharedNote] Redis cache get failed, falling back to DB:", cacheErr.message || cacheErr);
+  const result = await NoteService.getPublicSharedNote(req.params.slug);
+  if (result.status !== 200) {
+    return res.status(result.status).json({ message: result.message });
   }
-
-  // 2. Cache miss, fetch from DB
-  const result = await NoteService.findByShareSlug(slug);
-
-  if(!result) {
-    return res.status(404).json({ message: "Note link invalid or disabled" });
-  }
-
-  if(result.expired) {
-    return res.status(410).json({ message: "This share link has expired"});
-  }
-
-  const responseData = {
-    noteId: result.note._id,
-    title: result.note.title,
-    content: result.note.content,
-    updatedAt: result.note.updatedAt
-  };
-
-  // 3. Calculate TTL: Use the smaller of 1 hour OR the actual remaining time until expiry
-  let ttl = 3600; 
-  if (result.note.shareExpiresAt) {
-    const secondsUntilExpiry = Math.floor((new Date(result.note.shareExpiresAt).getTime() - Date.now()) / 1000);
-    if (secondsUntilExpiry <= 0) {
-      return res.status(410).json({ message: "This share link has expired" });
-    }
-    ttl = Math.min(ttl, secondsUntilExpiry);
-  }
-
-  // 4. Cache the valid public note
-  try {
-    await redis.set(cacheKey, JSON.stringify(responseData), { ex: ttl });
-  } catch (cacheErr) {
-    console.warn("[getSharedNote] Redis cache set failed:", cacheErr.message || cacheErr);
-  }
-
-  res.status(200).json({
-    title: responseData.title,
-    content: responseData.content,
-    updatedAt: responseData.updatedAt
-  });
+  return res.status(200).json(result.data);
 });

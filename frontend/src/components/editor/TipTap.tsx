@@ -311,6 +311,24 @@ const TipTap = ({ noteId, content, onChange, onEditorReady, aiChat, editable = t
 
         return false;
       },
+      handleClick(_view, _pos, event) {
+        if (!event.ctrlKey && !event.metaKey) return false;
+        const anchor = (event.target as HTMLElement | null)?.closest("a");
+        const rawHref = anchor?.getAttribute("href")?.trim();
+        if (!rawHref) return false;
+
+        try {
+          const url = new URL(rawHref, window.location.href);
+          if (!["http:", "https:", "mailto:", "tel:"].includes(url.protocol)) {
+            return false;
+          }
+          event.preventDefault();
+          window.open(url.href, "_blank", "noopener,noreferrer");
+          return true;
+        } catch {
+          return false;
+        }
+      },
 
     },
   });
@@ -398,11 +416,14 @@ const TipTap = ({ noteId, content, onChange, onEditorReady, aiChat, editable = t
       return;
     }
 
-    // Ctrl/⌘ + Shift + H → toggle highlight
     if (mod && event.shiftKey && event.key.toLowerCase() === "h") {
       event.preventDefault();
-      const { markerColor } = useEditorUIStore.getState();
-      editor.chain().focus().toggleMarkerHighlight(markerColor).run();
+      const { markerColor, markerTone } = useEditorUIStore.getState();
+      editor
+        .chain()
+        .focus()
+        .toggleMarkerHighlight(markerTone ? { tone: markerTone } : markerColor)
+        .run();
       return;
     }
 

@@ -11,5 +11,19 @@ contextBridge.exposeInMainWorld('electronAPI', {
     setRefreshToken: (token) => ipcRenderer.invoke('set-refresh-token', token),
     clearRefreshToken: () => ipcRenderer.invoke('clear-refresh-token'),
     openExternal: (url) => ipcRenderer.invoke('open-external', url),
-  }
+  },
+  files: {
+    saveExport: (payload) => ipcRenderer.invoke('save-export-file', payload),
+    showInFolder: (filePath) => ipcRenderer.invoke('show-item-in-folder', filePath),
+  },
+  updater: {
+    onStatus: (callback) => {
+      const listener = (_event, payload) => callback(payload);
+      ipcRenderer.on('updater-status', listener);
+      return () => ipcRenderer.removeListener('updater-status', listener);
+    },
+    getState: () => ipcRenderer.invoke('get-updater-state'),
+    checkNow: () => ipcRenderer.invoke('check-for-updates-native'),
+    quitAndInstall: () => ipcRenderer.invoke('quit-and-install-update'),
+  },
 });

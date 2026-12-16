@@ -396,7 +396,7 @@ const NoteEditor = () => {
         >
           <div
             className={cn(
-              "mx-auto w-full px-2 mb-2.5 sm:mb-3 flex flex-wrap items-center gap-x-2 gap-y-1",
+              "mx-auto w-full px-2 mb-2.5 sm:mb-3 flex flex-nowrap sm:flex-wrap items-center gap-x-2 gap-y-1 overflow-x-auto no-scrollbar",
               editorWidth === "full"
                 ? "max-w-full"
                 : editorWidth === "wide"
@@ -442,9 +442,20 @@ const NoteEditor = () => {
 
   return (
     <div className="flex h-full min-h-0 w-full relative">
-      {isMobile ? (
+          {isMobile ? (
         <>
           {editorPane}
+          {isStudyPanelOpen && (
+            <div className="assistant-mobile-overlay">
+              <StudyPanel
+                noteId={noteId || ""}
+                noteTitle={draftTitle || note?.title || "Study"}
+                chatHistory={aiChat.chatHistory ?? []}
+                onClose={() => setStudyPanelOpen(false)}
+                mobileMode
+              />
+            </div>
+          )}
           {isAiPanelOpen && (
             <div className="assistant-mobile-overlay">
               <ContextualAiPanel
@@ -470,6 +481,7 @@ const NoteEditor = () => {
               >
                 <StudyPanel
                   noteId={noteId || ""}
+                  noteTitle={draftTitle || note?.title || "Study"}
                   chatHistory={aiChat.chatHistory ?? []}
                   onClose={() => setStudyPanelOpen(false)}
                 />

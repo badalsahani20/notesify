@@ -16,7 +16,12 @@ const inlineFormat = (text) =>
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/\b_([^_]+)_\b/g, "<em>$1</em>")
-    .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    .replace(/\*([^*]+)\*/g, "<em>$1</em>")
+    .replace(
+      /&lt;(mark|span)\s+data-(?:tone|color)=["']?(amber|emerald|sky|violet|rose|neutral)["']?\s*&gt;([\s\S]*?)&lt;\/\1&gt;/gi,
+      (_m, _tag, tone, inner) => `<mark data-tone="${tone.toLowerCase()}">${inner}</mark>`
+    )
+    .replace(/&lt;mark&gt;([\s\S]*?)&lt;\/mark&gt;/gi, '<mark data-tone="neutral">$1</mark>');
 
 const parseTableRow = (row) =>
   row

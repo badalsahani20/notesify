@@ -1,7 +1,43 @@
 import mongoose from "mongoose";
 import Memory from "../models/Memory.js";
 import GlobalChatSession from "../models/globalChatSession.model.js";
+import { redis } from "../../config/redis.js";
 import { generateEmbedding } from "./embeddingService.js";
+
+const getPrefCacheKey = (userId) => `user_prefs:${userId}`;
+
+export const clearPreferenceCache = async (userId) => {
+    if (!userId) return;
+    await redis.del(getPrefCacheKey(userId)).catch(() => {});
+};
+
+/**
+ * Fetch up to `limit` always-on PREFERENCE/PROFILE memories, cached in Redis.
+ * Keeps turn-1 personalization (coding language, tone, stack) at ~2-5 ms with 0 LLM tool roundtrips.
+ */
+export const getCorePreferences = async (userId, limit = 15) => {
+    if (!userId) return [];
+    const cacheKey = getPrefCacheKey(userId);
+
+    try {
+        const cached = await redis.get(cacheKey);
+        if (Array.isArray(cached)) return cached;
+    } catch {
+        // fall through to MongoDB
+    }
+
+    const prefs = await Memory.find({
+        user: userId,
+        category: { $in: ["PREFERENCE", "PROFILE"] },
+    })
+        .select("content category -_id")
+        .sort({ lastAccessedAt: -1, createdAt: -1 })
+        .limit(limit)
+        .lean();
+
+    await redis.set(cacheKey, prefs, { ex: 3600 }).catch(() => {});
+    return prefs;
+};
 
 const MAX_MEMORIES = 1000;
 const DEDUPLICATION_THRESHOLD = 0.95;
@@ -93,6 +129,7 @@ export const saveMemoryWithStatus = async (userId, memoryObj) => {
                 lastAccessedAt: new Date(),
                 category: updatedCategory // optionally update category
             });
+            await clearPreferenceCache(userId);
             return { memory: { ...existingMemory, category: updatedCategory }, created: false };
         }
 
@@ -119,6 +156,10 @@ export const saveMemoryWithStatus = async (userId, memoryObj) => {
             
             const idsToDelete = oldestMemories.map(m => m._id);
             await Memory.deleteMany({ _id: { $in: idsToDelete } });
+        }
+
+        if (finalCategory === "PREFERENCE" || finalCategory === "PROFILE") {
+            await clearPreferenceCache(userId);
         }
 
         return { memory: newMemory, created: true };
@@ -149,12 +190,15 @@ export const listMemories = async (userId, limit = 500) => {
 /** Delete one memory, scoped to its owner. Returns null when nothing matched. */
 export const deleteMemory = async (userId, memoryId) => {
     if (!mongoose.Types.ObjectId.isValid(memoryId)) return null;
-    return Memory.findOneAndDelete({ _id: memoryId, user: userId });
+    const deleted = await Memory.findOneAndDelete({ _id: memoryId, user: userId });
+    if (deleted) await clearPreferenceCache(userId);
+    return deleted;
 };
 
 /** Delete every memory for a user. Returns the number removed. */
 export const clearMemories = async (userId) => {
     const result = await Memory.deleteMany({ user: userId });
+    await clearPreferenceCache(userId);
     return result.deletedCount ?? 0;
 };
 

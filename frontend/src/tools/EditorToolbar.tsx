@@ -34,7 +34,7 @@ const EditorToolbar = ({ editor, isMobile, yOffset = 0, onCloseMobileTools }: Pr
   const searchParams = new URLSearchParams(location.search);
   const focusParam = searchParams.get("focus");
   const isFocusMode = focusParam === "1" || focusParam === "2";
-  const { markerColor } = useEditorUIStore();
+  const { markerColor, markerTone } = useEditorUIStore();
   
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -209,7 +209,7 @@ const EditorToolbar = ({ editor, isMobile, yOffset = 0, onCloseMobileTools }: Pr
             <ToolbarButton active={editor.isActive("italic")} onClick={() => editor.chain().focus().toggleItalic().run()} icon={<Italic size={16} strokeWidth={1.5} />} title="Italic" color="#10b981" />
             <ToolbarButton active={editor.isActive("underline")} onClick={() => editor.chain().focus().toggleUnderline().run()} icon={<Underline size={16} strokeWidth={1.5} />} title="Underline" color="#10b981" />
             <ToolbarButton active={editor.isActive("strike")} onClick={() => editor.chain().focus().toggleStrike().run()} icon={<Strikethrough size={16} strokeWidth={1.5} />} title="Strikethrough" color="#10b981" />
-            <ToolbarButton active={editor.isActive("markerHighlight")} onClick={() => editor.chain().focus().toggleMarkerHighlight(markerColor).run()} icon={<Highlighter size={16} strokeWidth={1.5} />} title="Highlight" color="#fbbf24" />
+            <ToolbarButton active={editor.isActive("markerHighlight")} onClick={() => editor.chain().focus().toggleMarkerHighlight(markerTone ? { tone: markerTone } : markerColor).run()} icon={<Highlighter size={16} strokeWidth={1.5} />} title="Highlight" color="#fbbf24" />
           </div>
 
           <div className="dock-divider" />

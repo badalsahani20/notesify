@@ -24,10 +24,17 @@ import {
   FileText,
   RotateCw,
   Check,
+  ListTodo,
+  Languages,
 } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import type { SemanticTone } from "@/extensions/markerHighlightExtension";
 import type { useAiChat } from "@/hooks/ai/useAiChat";
 import { useEditorUIStore } from "@/store/useEditorUIStore";
+import { useCreateTodoMutation } from "@/hooks/todos/useTodosMutation";
+import { extractSingleWord } from "@/services/dictionaryService";
+import { WordLookupFlyout } from "./WordLookupFlyout";
 
 type Props = {
   editor: Editor;
@@ -35,16 +42,14 @@ type Props = {
   aiChat?: ReturnType<typeof useAiChat>;
 };
 
-// ── Curated marker palette ──────────────────────────────────────
-const MARKER_COLORS = [
-  { color: "#fef08a", label: "Yellow" },
-  { color: "#86efac", label: "Green" },
-  { color: "#93c5fd", label: "Blue" },
-  { color: "#f9a8d4", label: "Pink" },
-  { color: "#fca5a5", label: "Red" },
-  { color: "#fdba74", label: "Orange" },
-  { color: "#c4b5fd", label: "Purple" },
-  { color: "#a5f3fc", label: "Cyan" },
+// ── Semantic highlight palette + neutral default ────────────────
+const SEMANTIC_MARKER_SWATCHES: Array<{ tone: SemanticTone; color: string; label: string }> = [
+  { tone: "neutral", color: "#a8a29e", label: "Neutral · General highlight" },
+  { tone: "amber", color: "#fbbf24", label: "Amber · Takeaway" },
+  { tone: "emerald", color: "#34d399", label: "Emerald · Solution" },
+  { tone: "sky", color: "#38bdf8", label: "Sky · Technical" },
+  { tone: "violet", color: "#a78bfa", label: "Violet · Insight" },
+  { tone: "rose", color: "#fb7185", label: "Rose · Caution" },
 ];
 
 const MORE_ITEMS = [
@@ -110,14 +115,29 @@ export const EditorBubbleMenu: React.FC<Props> = ({ editor, onAskAi, aiChat }) =
   const [showMarker, setShowMarker] = React.useState(false);
   const [showLink, setShowLink] = React.useState(false);
   const [showAi, setShowAi] = React.useState(false);
+  const [showDict, setShowDict] = React.useState(false);
+  const [dictWord, setDictWord] = React.useState<string | null>(null);
+  const [dictSelection, setDictSelection] = React.useState("");
   const [linkUrl, setLinkUrl] = React.useState("");
 
-  const { markerColor, setMarkerColor } = useEditorUIStore();
+  const { markerColor, markerTone, setMarkerTone } = useEditorUIStore();
+  const { mutate: createTodo } = useCreateTodoMutation();
+
+  const handleAddTodo = () => {
+    const { from, to } = editor.state.selection;
+    const selectedText = editor.state.doc.textBetween(from, to, " ").trim();
+    if (!selectedText) return;
+    createTodo(
+      { title: selectedText.slice(0, 240) },
+      { onSuccess: () => toast.success("Added to Todos") }
+    );
+    closeAll();
+  };
 
   const moreRef = React.useRef<HTMLDivElement>(null);
   const markerRef = React.useRef<HTMLDivElement>(null);
-  const linkRef = React.useRef<HTMLDivElement>(null);
   const aiRef = React.useRef<HTMLDivElement>(null);
+  const dictRef = React.useRef<HTMLDivElement>(null);
   const linkInputRef = React.useRef<HTMLInputElement>(null);
 
   // Close flyouts when selection collapses
@@ -127,17 +147,27 @@ export const EditorBubbleMenu: React.FC<Props> = ({ editor, onAskAi, aiChat }) =
       setShowMarker(false);
       setShowLink(false);
       setShowAi(false);
+      setShowDict(false);
     }
   }, [editor.state.selection.empty]);
 
   // Close on outside click
   React.useEffect(() => {
     const handler = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (moreRef.current && !moreRef.current.contains(target)) setShowMore(false);
+      const target = e.target as HTMLElement;
+      if (target.closest?.("[data-word-lookup]")) {
+        return;
+      }
+      if (target.closest?.('[data-slot="select-content"], [data-radix-popper-content-wrapper]')) {
+        return;
+      }
+      if (moreRef.current && !moreRef.current.contains(target)) {
+        setShowMore(false);
+        setShowLink(false);
+      }
       if (markerRef.current && !markerRef.current.contains(target)) setShowMarker(false);
-      if (linkRef.current && !linkRef.current.contains(target)) setShowLink(false);
       if (aiRef.current && !aiRef.current.contains(target)) setShowAi(false);
+      if (dictRef.current && !dictRef.current.contains(target)) setShowDict(false);
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
@@ -151,11 +181,34 @@ export const EditorBubbleMenu: React.FC<Props> = ({ editor, onAskAi, aiChat }) =
     setShowMarker(false);
     setShowLink(false);
     setShowAi(false);
+    setShowDict(false);
   }
 
-  function applyColor(color: string) {
-    setMarkerColor(color);
-    editor.chain().focus().setMarkerHighlight(color).run();
+  function handleToggleDict() {
+    const { from, to } = editor.state.selection;
+    const selectedText = editor.state.doc.textBetween(from, to, " ").trim();
+    setDictSelection(selectedText);
+    setDictWord(extractSingleWord(selectedText));
+    setShowDict((v) => !v);
+    setShowMore(false);
+    setShowMarker(false);
+    setShowLink(false);
+    setShowAi(false);
+  }
+
+  function handleCloseDict() {
+    setShowDict(false);
+    editor.commands.focus();
+  }
+
+  function handleReplaceSelection(replacement: string) {
+    editor.chain().focus().insertContent(replacement).run();
+    setShowDict(false);
+  }
+
+  function applyTone(tone: SemanticTone, previewColor: string) {
+    setMarkerTone(tone, previewColor);
+    editor.chain().focus().setMarkerHighlight({ tone }).run();
     setShowMarker(false);
   }
 
@@ -166,6 +219,7 @@ export const EditorBubbleMenu: React.FC<Props> = ({ editor, onAskAi, aiChat }) =
     setShowMore(false);
     setShowMarker(false);
     setShowAi(false);
+    setShowDict(false);
   }
 
   function handleApplyLink(e?: React.FormEvent) {
@@ -208,7 +262,7 @@ export const EditorBubbleMenu: React.FC<Props> = ({ editor, onAskAi, aiChat }) =
       editor={editor}
       pluginKey="standardBubbleMenu"
       shouldShow={({ editor }) => {
-        if (showMarker || showMore || showLink || showAi) return true;
+        if (showMarker || showMore || showLink || showAi || showDict) return true;
         return !editor.isActive("aiGhostText") && !editor.state.selection.empty;
       }}
       options={{
@@ -241,45 +295,23 @@ export const EditorBubbleMenu: React.FC<Props> = ({ editor, onAskAi, aiChat }) =
             label="Underline"
           />
 
-          {/* Link button & Flyout */}
-          <div className="relative" ref={linkRef}>
+          {/* FreeDict Translate & Explain */}
+          <div className="relative" ref={dictRef}>
             <FmtButton
-              active={isLinkActive}
-              onClick={handleOpenLink}
-              icon={<Link2 size={13} />}
-              label="Add Link (Ctrl+K)"
+              active={showDict}
+              onClick={handleToggleDict}
+              icon={<Languages size={13} />}
+              label="Translate & Define Word"
             />
 
-            {showLink && (
-              <div className="bubble-dropdown bubble-dropdown-left w-64 p-2">
-                <form onSubmit={handleApplyLink} className="flex items-center gap-1.5">
-                  <input
-                    ref={linkInputRef}
-                    type="text"
-                    placeholder="Paste URL or link..."
-                    value={linkUrl}
-                    onChange={(e) => setLinkUrl(e.target.value)}
-                    className="flex-1 bg-black/40 border border-white/10 rounded-md px-2.5 py-1 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-blue-500/60"
-                    autoFocus
-                  />
-                  <button
-                    type="submit"
-                    className="px-2 py-1 bg-white hover:bg-zinc-200 text-zinc-950 rounded-md text-xs font-medium cursor-pointer transition-colors"
-                  >
-                    <Check size={12} className="stroke-[2.5]" />
-                  </button>
-                  {isLinkActive && (
-                    <button
-                      type="button"
-                      onClick={handleRemoveLink}
-                      className="p-1 text-zinc-400 hover:text-red-400 rounded-md cursor-pointer transition-colors"
-                      title="Remove link"
-                    >
-                      <X size={12} />
-                    </button>
-                  )}
-                </form>
-              </div>
+            {showDict && (
+              <WordLookupFlyout
+                word={dictWord}
+                selectionText={dictSelection}
+                anchorRef={dictRef}
+                onClose={handleCloseDict}
+                onReplaceSelection={handleReplaceSelection}
+              />
             )}
           </div>
 
@@ -291,7 +323,11 @@ export const EditorBubbleMenu: React.FC<Props> = ({ editor, onAskAi, aiChat }) =
                 aria-label="Highlight"
                 title="Highlight"
                 onClick={() => {
-                  editor.chain().focus().toggleMarkerHighlight(markerColor).run();
+                  editor
+                    .chain()
+                    .focus()
+                    .toggleMarkerHighlight(markerTone ? { tone: markerTone } : markerColor)
+                    .run();
                 }}
                 className={cn(
                   "bubble-fmt-btn bubble-marker-btn",
@@ -311,6 +347,7 @@ export const EditorBubbleMenu: React.FC<Props> = ({ editor, onAskAi, aiChat }) =
                   setShowMore(false);
                   setShowLink(false);
                   setShowAi(false);
+                  setShowDict(false);
                 }}
                 className="inline-flex items-center justify-center w-3 h-[26px] rounded text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors"
               >
@@ -333,16 +370,16 @@ export const EditorBubbleMenu: React.FC<Props> = ({ editor, onAskAi, aiChat }) =
                 </div>
 
                 <div className="bubble-marker-swatches">
-                  {MARKER_COLORS.map(({ color, label }) => (
+                  {SEMANTIC_MARKER_SWATCHES.map(({ tone, color, label }) => (
                     <button
-                      key={color}
+                      key={tone}
                       type="button"
                       title={label}
                       aria-label={label}
-                      onClick={() => applyColor(color)}
+                      onClick={() => applyTone(tone, color)}
                       className={cn(
                         "bubble-marker-swatch",
-                        markerColor === color && "bubble-marker-swatch-active"
+                        markerTone === tone && "bubble-marker-swatch-active"
                       )}
                       style={{ background: color }}
                     />
@@ -379,6 +416,7 @@ export const EditorBubbleMenu: React.FC<Props> = ({ editor, onAskAi, aiChat }) =
               setShowMore(false);
               setShowMarker(false);
               setShowLink(false);
+              setShowDict(false);
             }}
             className={cn(
               "inline-flex items-center gap-1.5 h-[26px] px-2.5 rounded-md text-xs font-medium text-white transition-all cursor-pointer select-none",
@@ -452,6 +490,14 @@ export const EditorBubbleMenu: React.FC<Props> = ({ editor, onAskAi, aiChat }) =
           )}
         </div>
 
+        {/* Add selection as Todo */}
+        <FmtButton
+          active={false}
+          onClick={handleAddTodo}
+          icon={<ListTodo size={13} />}
+          label="Add as Todo"
+        />
+
         {/* More ⋯ */}
         <div className="relative" ref={moreRef}>
           <button
@@ -461,8 +507,9 @@ export const EditorBubbleMenu: React.FC<Props> = ({ editor, onAskAi, aiChat }) =
               setShowMarker(false);
               setShowLink(false);
               setShowAi(false);
+              setShowDict(false);
             }}
-            className={cn("bubble-more", showMore && "bubble-more-open")}
+            className={cn("bubble-more", (showMore || showLink) && "bubble-more-open")}
             title="More formatting"
             aria-label="More options"
           >
@@ -471,6 +518,21 @@ export const EditorBubbleMenu: React.FC<Props> = ({ editor, onAskAi, aiChat }) =
 
           {showMore && (
             <div className="bubble-dropdown bubble-dropdown-right">
+              <button
+                type="button"
+                onClick={handleOpenLink}
+                className={cn(
+                  "bubble-dropdown-item",
+                  isLinkActive && "bubble-dropdown-item-active"
+                )}
+              >
+                <span className="bubble-dropdown-item-icon">
+                  <Link2 size={13} />
+                </span>
+                <span className="flex-1 text-left">{isLinkActive ? "Edit Link" : "Add Link"}</span>
+                <span className="text-[10px] text-zinc-500 font-mono">Ctrl+K</span>
+              </button>
+              <div className="bubble-menu-separator" />
               {MORE_ITEMS.map((item, idx) => {
                 const isActive = item.active(editor);
                 const isDivider = idx === MORE_ITEMS.length - 1;
@@ -495,6 +557,38 @@ export const EditorBubbleMenu: React.FC<Props> = ({ editor, onAskAi, aiChat }) =
                   </React.Fragment>
                 );
               })}
+            </div>
+          )}
+
+          {showLink && (
+            <div className="bubble-dropdown bubble-dropdown-right w-64 p-2">
+              <form onSubmit={handleApplyLink} className="flex items-center gap-1.5">
+                <input
+                  ref={linkInputRef}
+                  type="text"
+                  placeholder="Paste URL or link..."
+                  value={linkUrl}
+                  onChange={(e) => setLinkUrl(e.target.value)}
+                  className="flex-1 bg-black/40 border border-white/10 rounded-md px-2.5 py-1 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-blue-500/60"
+                  autoFocus
+                />
+                <button
+                  type="submit"
+                  className="px-2 py-1 bg-white hover:bg-zinc-200 text-zinc-950 rounded-md text-xs font-medium cursor-pointer transition-colors"
+                >
+                  <Check size={12} className="stroke-[2.5]" />
+                </button>
+                {isLinkActive && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveLink}
+                    className="p-1 text-zinc-400 hover:text-red-400 rounded-md cursor-pointer transition-colors"
+                    title="Remove link"
+                  >
+                    <X size={12} />
+                  </button>
+                )}
+              </form>
             </div>
           )}
         </div>

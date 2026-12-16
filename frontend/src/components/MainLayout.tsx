@@ -66,6 +66,7 @@ const MainLayout = ({ middlePanel }: Pops) => {
   }, [fetchFolders]);
 
   const checkForDesktopUpdates = useDesktopUpdateStore((s) => s.checkForUpdates);
+  const initNativeUpdater = useDesktopUpdateStore((s) => s.initNativeUpdater);
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -74,12 +75,16 @@ const MainLayout = ({ middlePanel }: Pops) => {
   });
 
   useEffect(() => {
+    const cleanupUpdater = initNativeUpdater();
     // Check for updates 4 seconds after mount to keep startup instant
     const timer = setTimeout(() => {
       void checkForDesktopUpdates(false);
     }, 4000);
-    return () => clearTimeout(timer);
-  }, [checkForDesktopUpdates]);
+    return () => {
+      cleanupUpdater();
+      clearTimeout(timer);
+    };
+  }, [checkForDesktopUpdates, initNativeUpdater]);
 
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {

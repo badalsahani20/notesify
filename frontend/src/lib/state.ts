@@ -20,6 +20,7 @@ export const clearAllLocalState = ({ clearLocalDatabase = true }: { clearLocalDa
   if (clearLocalDatabase) {
     db.notes.clear().catch(console.error);
     db.folders.clear().catch(console.error);
+    db.todos.clear().catch(console.error);
     // The sync cursor is user-specific. Keeping it across logout would make
     // the next user skip their initial full snapshot. Queued operations and
     // conflicts are also user data and must not leak across accounts.

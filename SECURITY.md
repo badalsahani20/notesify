@@ -27,6 +27,7 @@ We will acknowledge your email within 48 hours and provide a timeline for a fix.
 This policy applies to:
 - The Notesify web application (frontend and backend)
 - The Notesify desktop application
+- The Notesify Android application
 - The Notesify landing page
 - Any official APIs or services managed under this repository.
 

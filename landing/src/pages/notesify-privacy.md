@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: November 9, 2026**
+**Last updated: December 16, 2026**
 
 At Notesify, we believe your ideas and personal information deserve respect. Notes, documents, conversations, and learning materials can contain information that is deeply personal or professionally important. We take that responsibility seriously.
 
@@ -126,7 +126,7 @@ We use collected information only for legitimate service-related purposes, inclu
 
 We do not sell your personal information or user-generated content.
 
-We do not use private user content to train our own foundation AI models.
+We do not train or operate our own foundation AI models. Iris relies on third-party cloud AI providers (such as those listed in Section 4.2). The endpoints and models we use are listed by their providers as not training on submitted user data, while their retention and other handling practices remain governed by their own terms and privacy policies.
 
 ---
 
@@ -261,6 +261,8 @@ Depending on the feature and configuration, AI processing may involve:
 
 The specific model and provider may change based on availability, performance, capability, and service configuration.
 
+The endpoints and models used by Notesify are listed by their providers as not training on submitted user data.
+
 Your AI request may be routed through an intermediary service before reaching the underlying model provider.
 
 ### 4.3 Third-Party AI Data Processing
@@ -273,7 +275,7 @@ Depending on the provider and its configuration, request and response informatio
 
 Notesify does not independently control every provider's internal retention or data-handling practices.
 
-We do not guarantee that all underlying AI providers apply identical data-retention or model-training policies.
+The endpoints and models used by Notesify are listed by their providers as not training on submitted user data, but retention and other handling practices may vary by provider and are governed by their own policies.
 
 For this reason, we recommend avoiding the submission of passwords, payment credentials, government identification numbers, or highly sensitive confidential information through AI features.
 

@@ -1,7 +1,11 @@
 import { app, BrowserWindow, screen, ipcMain, shell, safeStorage, session } from 'electron';
+import electronUpdater from 'electron-updater';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
+
+const { autoUpdater } = electronUpdater;
+let downloadedUpdateState = null;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -61,6 +65,7 @@ if (!gotTheLock) {
 
     setupIpcHandlers();
     createWindow();
+    setupAutoUpdater();
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -102,7 +107,7 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width: Math.min(1280, width),
     height: Math.min(800, height),
-    icon: path.join(__dirname, 'icon.png'),
+    icon: path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -208,4 +213,104 @@ function setupIpcHandlers() {
   ipcMain.handle('get-app-version', async () => {
     return app.getVersion();
   });
+
+  ipcMain.handle('save-export-file', async (event, { filename, data, encoding = 'utf8' }) => {
+    try {
+      // 1. Target folder: <User Downloads>/Notesify
+      const exportDir = path.join(app.getPath('downloads'), 'Notesify');
+      fs.mkdirSync(exportDir, { recursive: true });
+
+      // 2. Sanitize filename (prevents path traversal & invalid Windows chars)
+      const base = path.basename(String(filename || 'note.md'));
+      const cleanName = base.replace(/[<>:"/\\|?*]/g, '_').trim() || 'note.md';
+      const parsed = path.parse(cleanName);
+      const name = parsed.name || 'note';
+      const ext = parsed.ext || '.md';
+
+      // 3. Avoid overwriting existing files atomically: note.md -> note (1).md -> note (2).md
+      const buffer = Buffer.from(data, encoding);
+      let filePath = path.join(exportDir, `${name}${ext}`);
+      for (let counter = 1; ; counter++) {
+        try {
+          fs.writeFileSync(filePath, buffer, { flag: 'wx' });
+          break;
+        } catch (err) {
+          if (err?.code !== 'EEXIST') throw err;
+          filePath = path.join(exportDir, `${name} (${counter})${ext}`);
+        }
+      }
+      return { ok: true, filePath };
+    } catch (err) {
+      console.error('Failed to save export file:', err);
+      return { ok: false, error: err?.message || 'Failed to save file' };
+    }
+  });
+
+  ipcMain.handle('show-item-in-folder', async (event, filePath) => {
+    if (typeof filePath === 'string' && fs.existsSync(filePath)) {
+      shell.showItemInFolder(filePath);
+    }
+  });
+
+  ipcMain.handle('get-updater-state', async () => {
+    return downloadedUpdateState;
+  });
+
+  ipcMain.handle('check-for-updates-native', async () => {
+    if (!app.isPackaged) return null;
+    try {
+      return await autoUpdater.checkForUpdates();
+    } catch (err) {
+      console.warn('[AutoUpdater] Manual check failed:', err?.message || err);
+      return null;
+    }
+  });
+
+  ipcMain.handle('quit-and-install-update', () => {
+    if (!app.isPackaged) return;
+    autoUpdater.quitAndInstall(false, true);
+  });
+}
+
+function sendUpdaterStatus(payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('updater-status', payload);
+  }
+}
+
+function setupAutoUpdater() {
+  if (!app.isPackaged) return;
+
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+
+  autoUpdater.on('update-available', (info) => {
+    sendUpdaterStatus({ status: 'downloading', version: info?.version });
+  });
+
+  autoUpdater.on('download-progress', (progress) => {
+    sendUpdaterStatus({
+      status: 'downloading',
+      percent: Math.round(progress?.percent || 0),
+    });
+  });
+
+  autoUpdater.on('update-downloaded', (info) => {
+    downloadedUpdateState = {
+      status: 'downloaded',
+      version: info?.version,
+      releaseName: info?.releaseName,
+    };
+    sendUpdaterStatus(downloadedUpdateState);
+  });
+
+  autoUpdater.on('error', (err) => {
+    console.warn('[AutoUpdater] Error:', err?.message || err);
+  });
+
+  setTimeout(() => {
+    autoUpdater.checkForUpdates().catch((err) => {
+      console.warn('[AutoUpdater] Initial check failed:', err?.message || err);
+    });
+  }, 4000);
 }

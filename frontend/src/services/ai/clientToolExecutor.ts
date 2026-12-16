@@ -3,6 +3,7 @@ import { queryClient } from "@/lib/queryClient";
 import { addNoteToList, removeNoteFromList } from "@/hooks/notes/useNotesMutations";
 import { useGlobalChatStore } from "@/store/useGlobalChatStore";
 import { markdownToHtml } from "@/utils/markdownToHtml";
+import { normalizeTags } from "@/utils/normalizeTags";
 import type { Note } from "@/store/useNoteStore";
 
 export interface ToolExecutionResult {
@@ -318,10 +319,12 @@ async function executeCreateNote(args: Record<string, any>): Promise<ToolExecuti
     const title = typeof args.title === "string" ? args.title.trim() : "";
     const rawContent = typeof args.content === "string" ? args.content : "";
     const htmlContent = rawContent ? ensureBlockHtml(rawContent) : "";
+    const tags = Array.isArray(args.tags) ? normalizeTags(args.tags) : undefined;
 
     const newNote = await noteRepository.createNote({
       title,
       content: htmlContent,
+      ...(tags ? { tags } : {}),
     });
 
     queryClient.setQueryData<Note[]>(["notes"], (old = []) => 
@@ -376,6 +379,10 @@ async function executeUpdateNote(args: Record<string, any>): Promise<ToolExecuti
 
     if (hasContentChange) {
       updates.content = updatedContent;
+    }
+
+    if (Array.isArray(args.tags)) {
+      updates.tags = normalizeTags(args.tags);
     }
 
     const updatedNote = await noteRepository.updateNote(noteId, updates, existingNote.version);

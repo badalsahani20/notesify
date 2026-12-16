@@ -103,6 +103,11 @@ export const createNoteTool = {
           type: "string",
           description: "Markdown note content.",
         },
+        tags: {
+          type: "array",
+          items: { type: "string" },
+          description: "1-3 short lowercase topic tags for the note (e.g. ['react', 'hooks']).",
+        },
       },
       required: ["title", "content"],
       additionalProperties: false,
@@ -186,6 +191,11 @@ export const updateNoteTool = {
           type: "string",
           enum: ["replace_target", "append", "prepend", "full_replace", "replace"],
           description: "Defaults to 'replace_target' if blockId or targetContent is provided, otherwise 'append'.",
+        },
+        tags: {
+          type: "array",
+          items: { type: "string" },
+          description: "Optional updated list of up to 3 short lowercase topic tags for the note.",
         },
       },
       required: ["noteId"],

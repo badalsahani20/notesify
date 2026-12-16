@@ -17,4 +17,9 @@ export const dbSchemaV3 = {
   syncMeta: "key",
 };
 
-export const dbSchema = dbSchemaV3; 
+export const dbSchemaV4 = {
+  ...dbSchemaV3,
+  todos: "_id, completed, updatedAt",
+}
+
+export const dbSchema = dbSchemaV4; 

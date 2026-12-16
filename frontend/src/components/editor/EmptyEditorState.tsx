@@ -1,9 +1,12 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { IconPlus, IconSearch, IconFolder, IconFileText, IconClock } from "@tabler/icons-react";
+import { IconPlus, IconFolder, IconFileText, IconClock, IconUpload } from "@tabler/icons-react";
+import { ArrowRight, Check, ListTodo, Plus } from "lucide-react";
 import { useNotesQuery } from "@/hooks/notes/useNotesQuery";
+import { useImportNotes } from "@/hooks/notes/useImportNotes";
+import { useTodosQuery } from "@/hooks/todos/useTodosQuery";
+import { useCreateTodoMutation, useUpdateTodoMutation } from "@/hooks/todos/useTodosMutation";
 import { useFolderStore } from "@/store/useFolderStore";
-import { usePanelStore } from "@/store/usePanelStore";
 import type { Note } from "@/store/useNoteStore";
 import { getRelativeUpdatedLabel } from "@/utils/getRelativeUpdatedLabel";
 import { getFolderIcon } from "@/utils/getFolderIcons";
@@ -14,10 +17,28 @@ const EmptyEditorState = () => {
   const { folderId } = useParams<{ folderId?: string }>();
   const navigate = useNavigate();
   const { data: notes = [], isLoading } = useNotesQuery();
+  const { importFiles: handleImportFiles, isImporting } = useImportNotes(folderId);
+  const { data: todos = [] } = useTodosQuery();
+  const { mutate: createTodo, isPending: isCreatingTodo } = useCreateTodoMutation();
+  const { mutate: updateTodo } = useUpdateTodoMutation();
   const { folders } = useFolderStore();
-  const { setSearchOpen } = usePanelStore();
 
   const [stableNow, setStableNow] = useState(Date.now());
+  const [quickTodoTitle, setQuickTodoTitle] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const pendingTodos = useMemo(
+    () => todos.filter((t) => !t.completed).slice(0, 4),
+    [todos]
+  );
+
+  const handleQuickAddTodo = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = quickTodoTitle.trim();
+    if (!trimmed || isCreatingTodo) return;
+    createTodo({ title: trimmed });
+    setQuickTodoTitle("");
+  };
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -123,19 +144,29 @@ const EmptyEditorState = () => {
             <span className="text-zinc-950 font-semibold">New Note</span>
           </button>
 
-          {!isEmptyFolder && (
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              className="flex items-center justify-center gap-2 h-10 px-4 rounded-xl border border-[var(--divider)] bg-[var(--surface-muted)] text-[var(--text-strong)] hover:bg-[var(--surface-ghost)] hover:border-[var(--accent-strong)]/40 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 text-xs font-medium cursor-pointer shadow-sm hover:shadow-md min-w-[140px] flex-1"
-            >
-              <IconSearch size={18} stroke={2} className="text-[var(--muted-text)]" />
-              <span>Search notes</span>
-              <kbd className="ml-auto hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-bold text-[var(--muted-text)] bg-[var(--surface-ghost)] border border-[var(--divider)] rounded">
-                ⌘K
-              </kbd>
-            </button>
-          )}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".md,.markdown,.txt,.html,.htm"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              if (e.target.files && e.target.files.length > 0) {
+                void handleImportFiles(e.target.files);
+                e.target.value = "";
+              }
+            }}
+          />
+
+          <button
+            type="button"
+            disabled={isImporting}
+            onClick={() => fileInputRef.current?.click()}
+            className="flex items-center justify-center gap-2 h-10 px-4 rounded-xl border border-[var(--divider)] bg-[var(--surface-muted)] text-[var(--text-strong)] hover:bg-[var(--surface-ghost)] hover:border-[var(--accent-strong)]/40 dark:bg-white dark:text-zinc-950 dark:border-white/20 dark:hover:bg-zinc-200 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 text-xs font-medium cursor-pointer shadow-sm hover:shadow-md min-w-[140px] flex-1 disabled:opacity-50"
+          >
+            <IconUpload size={17} stroke={2} className="text-[var(--muted-text)] dark:text-zinc-950" />
+            <span>{isImporting ? "Importing..." : "Import notes"}</span>
+          </button>
         </div>
 
         {/* Recent Notes Section */}
@@ -177,6 +208,91 @@ const EmptyEditorState = () => {
                 );
               })}
             </div>
+          </div>
+        )}
+
+        {/* Up Next / Quick Todos Section */}
+        {!isEmptyFolder && (
+          <div className="mt-8 w-full text-left">
+            <div className="flex items-center justify-between gap-2 mb-3 px-1">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--muted-text)] uppercase tracking-wider">
+                <ListTodo size={15} />
+                <span>Up Next</span>
+              </div>
+              {pendingTodos.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => navigate("/todos")}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--muted-text)] hover:text-[var(--text-strong)] transition-colors cursor-pointer"
+                >
+                  <span>View all</span>
+                  <ArrowRight size={12} />
+                </button>
+              )}
+            </div>
+
+            {pendingTodos.length > 0 ? (
+              <div className="rounded-xl border border-[var(--divider)] bg-[var(--note-surface)] divide-y divide-[var(--divider)] overflow-hidden">
+                {pendingTodos.map((todo) => (
+                  <div
+                    key={todo._id}
+                    className="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-[var(--note-surface-hover)] transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateTodo({ id: todo._id, updates: { completed: true } })
+                        }
+                        aria-label={`Complete "${todo.title}"`}
+                        className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border border-[var(--divider)] hover:border-[var(--accent-strong)] transition-colors cursor-pointer"
+                      >
+                        <Check size={11} className="opacity-0 hover:opacity-50" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate("/todos")}
+                        className="min-w-0 flex-1 text-left text-sm text-[var(--text-strong)] truncate cursor-pointer"
+                      >
+                        {todo.title}
+                      </button>
+                    </div>
+                    <span
+                      className={
+                        todo.priority === "high"
+                          ? "h-2 w-2 rounded-full bg-rose-400 shrink-0"
+                          : todo.priority === "low"
+                            ? "h-2 w-2 rounded-full bg-slate-400 shrink-0"
+                            : "h-2 w-2 rounded-full bg-amber-400 shrink-0"
+                      }
+                      title={`Priority: ${todo.priority}`}
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <form
+                onSubmit={handleQuickAddTodo}
+                className="flex items-center gap-2 rounded-xl border border-dashed border-[var(--divider)] bg-[var(--note-surface)] px-3.5 py-2.5"
+              >
+                <input
+                  type="text"
+                  value={quickTodoTitle}
+                  onChange={(e) => setQuickTodoTitle(e.target.value)}
+                  placeholder="Create a todo..."
+                  maxLength={240}
+                  className="min-w-0 flex-1 bg-transparent text-base sm:text-sm text-[var(--text-strong)] placeholder:text-[var(--muted-text)] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={!quickTodoTitle.trim() || isCreatingTodo}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[var(--surface-ghost)] border border-[var(--divider)] px-2.5 py-1 text-xs font-medium text-[var(--text-strong)] hover:bg-[var(--note-surface-hover)] disabled:opacity-50 transition-colors cursor-pointer shrink-0"
+                >
+                  <Plus size={13} />
+                  <span>Add</span>
+                </button>
+              </form>
+            )}
           </div>
         )}
       </div>

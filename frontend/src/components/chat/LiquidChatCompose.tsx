@@ -426,7 +426,7 @@ export const LiquidChatCompose = forwardRef<LiquidChatComposeHandle, LiquidChatC
 
   return (
     <div
-      className="absolute left-0 w-full z-20 bg-gradient-to-t from-background via-background/95 to-transparent pt-6 pb-[max(0.65rem,env(safe-area-inset-bottom,0px))] px-2 sm:px-4 flex flex-col justify-end pointer-events-none"
+      className="absolute left-0 w-full z-20 bg-gradient-to-t from-[var(--panel-bg)] via-[var(--panel-bg)]/95 to-transparent pt-6 pb-[max(0.65rem,env(safe-area-inset-bottom,0px))] px-2 sm:px-4 flex flex-col justify-end pointer-events-none"
       style={{
         // Reserve the keyboard space in layout, not paint. A focused input moved
         // only with `transform` keeps its layout box under the IME, so Android's
@@ -465,7 +465,7 @@ export const LiquidChatCompose = forwardRef<LiquidChatComposeHandle, LiquidChatC
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
             style={{
               background:
-                "conic-gradient(from 0deg, #3b82f6, #93c5fd, #3b82f6, #1d4ed8, #3b82f6)",
+                "conic-gradient(from 0deg, #71717a, #e4e4e7, #71717a, #3f3f46, #71717a)",
               willChange: "opacity",
             }}
           />
@@ -475,11 +475,11 @@ export const LiquidChatCompose = forwardRef<LiquidChatComposeHandle, LiquidChatC
             className={cn(
               "group relative isolate flex w-full flex-col gap-2 overflow-hidden rounded-[26px] p-2.5 sm:p-3 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
               // Light Mode
-              "border border-black/[0.08] bg-[radial-gradient(ellipse_90%_70%_at_50%_-10%,#ffffff_0%,#f4f4f5_72%)] text-base",
+              "border border-black/[0.08] bg-[radial-gradient(ellipse_90%_70%_at_50%_-10%,#f9f8f5_0%,#efede6_72%)] text-base",
               "shadow-[0_1px_2px_rgba(0,0,0,.06),0_8px_24px_-12px_rgba(0,0,0,.08)]",
               "hover:border-black/[0.14] focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/10",
               // Dark Mode
-              "dark:border-white/[0.08] dark:bg-[radial-gradient(ellipse_90%_70%_at_50%_-10%,#15151b_0%,#0a0a0b_72%)]",
+              "dark:border-white/[0.08] dark:bg-[radial-gradient(ellipse_90%_70%_at_50%_-10%,#1a1a1c_0%,#0c0c0d_72%)]",
               "dark:shadow-[0_1px_2px_rgba(0,0,0,.4),0_8px_24px_-12px_rgba(0,0,0,.6)]",
               "dark:hover:border-white/[0.14] dark:focus-within:border-primary/40 dark:focus-within:ring-2 dark:focus-within:ring-primary/10",
               dragOver && "border-primary/50 dark:border-primary/50"
@@ -603,7 +603,7 @@ export const LiquidChatCompose = forwardRef<LiquidChatComposeHandle, LiquidChatC
                 disabled={isLimitReached || isSending || isUploadingDoc}
                 rows={1}
                 aria-label="AI message input"
-                className="w-full resize-none bg-transparent px-2.5 py-1 text-[15px] sm:text-[15.5px] leading-relaxed text-white outline-none placeholder:text-muted-foreground/60 custom-scrollbar disabled:opacity-50"
+                className="w-full resize-none bg-transparent px-2.5 py-1 text-[15px] sm:text-[15.5px] leading-relaxed text-[var(--text-strong)] outline-none placeholder:text-[var(--muted-text)]/65 custom-scrollbar disabled:opacity-50"
                 style={{
                   minHeight: `${minHeight}px`,
                   maxHeight: `${maxHeight}px`,
@@ -933,9 +933,9 @@ function LiquidModelMenu({
               transition={{ type: "spring", stiffness: 450, damping: 28 }}
               className={cn(
                 "fixed isolate z-[9999] overflow-hidden rounded-2xl border border-black/[0.08] p-1.5",
-                "bg-[radial-gradient(ellipse_90%_70%_at_50%_-10%,#ffffff_0%,#f4f4f5_72%)] text-foreground",
+                "bg-[radial-gradient(ellipse_90%_70%_at_50%_-10%,#f9f8f5_0%,#efede6_72%)] text-foreground",
                 "shadow-[0_4px_24px_-6px_rgba(0,0,0,.15),0_12px_48px_-12px_rgba(0,0,0,.25)]",
-                "dark:border-white/[0.08] dark:bg-[radial-gradient(ellipse_90%_70%_at_50%_-10%,#18181f_0%,#0c0c0e_72%)]",
+                "dark:border-white/[0.08] dark:bg-[radial-gradient(ellipse_90%_70%_at_50%_-10%,#1c1c1e_0%,#0e0e0f_72%)]",
                 "dark:shadow-[0_4px_24px_-6px_rgba(0,0,0,.6),0_16px_56px_-12px_rgba(0,0,0,.85)]"
               )}
               style={{

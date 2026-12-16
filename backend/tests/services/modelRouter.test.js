@@ -19,13 +19,13 @@ describe("modelRouter", () => {
 
   it("routes ordinary chat to the default model", () => {
     expect(
-      classifyChatIntent("explain how closures work", null, [], "", ""),
+      classifyChatIntent("explain how closures work", null),
     ).toBe(DEFAULT_CHAT);
   });
 
   it("honours fast tier without image by routing to fast chat model", () => {
     expect(
-      classifyChatIntent("what is the latest news", null, [], "", "", "fast"),
+      classifyChatIntent("what is the latest news", null, "fast"),
     ).toBe(FAST_CHAT);
   });
 
@@ -34,9 +34,6 @@ describe("modelRouter", () => {
       classifyChatIntent(
         "what is in this picture",
         "data:image/png;base64,abc",
-        [],
-        "",
-        "",
         "fast",
       ),
     ).toBe(DEFAULT_CHAT);
@@ -47,9 +44,6 @@ describe("modelRouter", () => {
       classifyChatIntent(
         "what is this",
         "data:image/png;base64,abc",
-        [],
-        "",
-        "",
       ),
     ).toBe(DEFAULT_CHAT);
   });

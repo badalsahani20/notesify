@@ -132,6 +132,100 @@ export function normalizeGitHubRelease(raw: any): NormalizedRelease {
 // Built-in fallback snapshot if offline or GitHub API is unavailable
 export const FALLBACK_RELEASES: NormalizedRelease[] = [
   {
+    id: 395000000,
+    version: 'v1.5.0',
+    tagName: 'v1.5.0',
+    name: 'Notesify v1.5.0 — Todos, Warm Light Theme, Word Lookup & Android Keyboard Fix',
+    publishedAt: '2026-12-16T00:00:00Z',
+    publishedDateFormatted: 'Dec 16, 2026',
+    htmlUrl: 'https://github.com/badalsahani20/notesify/releases/tag/v1.5.0',
+    body: `## Notesify v1.5.0
+
+Version 1.5.0 introduces offline-first Todos, a warm parchment light theme, a redesigned word lookup and translate flyout, Markdown export and note import, a keyboard-aware Android editor, and background desktop auto-updates.
+
+### Shared Workspace, Todos & Editor
+- **Offline-First Todos & Up Next** — Capture tasks in \`/todos\`, check off Up Next items from the empty editor screen, and turn selected note text into a todo from the bubble menu.
+- **Editor Header & Quick Switcher** — Reorganized the editor header with an in-header note quick switcher, cleaner desktop/mobile action grouping, and a dedicated more menu.
+- **Word Lookup & Translate Flyout** — Added cached FreeDict definitions, phonetics, synonyms, examples, and translations with a language picker, copy, and replace-selection actions.
+- **Markdown Export & Note Import** — Export Markdown (\`.md\`) files and import \`.md\`, \`.txt\`, and \`.html\` notes using a zero-dependency converter and sanitized HTML.
+- **Ctrl+Click Link Navigation** — Open links in the browser with Ctrl+Click (Cmd+Click on macOS) while plain clicks keep cursor editing intact.
+- **AI Auto-Tagging** — Iris now automatically attaches up to 3 concise lowercase topic tags when creating or updating notes.
+
+### Design & Light Theme
+- **Warm Parchment Light Theme** — Rebuilt light surfaces around warm paper tones, espresso text, and rust accents instead of cold white and indigo.
+- **Redesigned Word Lookup Flyout** — Portaled, viewport-aware flyout with a native language selector, cache/offline states, retry, history, and copy/replace actions that stay legible in both themes.
+- **Settings Dialog Polish** — Themed every settings tab with semantic tokens, fixed dialog scrolling with pinned height constraints, and increased desktop dialog height for less cramped forms.
+
+### Android
+- **Keyboard-Aware Editor** — Unified keyboard insets through Capacitor Keyboard events and a single \`--keyboard-offset\`, with \`adjustNothing\` and cleared native decor padding so the editor, selection toolbar, and mobile actions sit cleanly above the keyboard without double insets.
+- **Open With & Share to Notesify** — Android now accepts \`.md\`, \`.txt\`, and \`.html\` files from other apps via "Open with" and the share sheet, importing them straight into notes.
+- **Mobile Note Import & Documents Export** — Added an **Import notes** button inside the mobile search bar and saved Markdown exports to \`Documents/Notesify/\`.
+- **Compact What's New Sheet & Splash Fix** — Redesigned \`WhatsNewModal\` as a compact bottom sheet and scaled \`notesify_splash_logo.xml\` inside Android 12+'s \`72dp\` circular splash mask.
+- **Update Prompt** — Added a periodic update check that points native Android users to the latest APK download.
+- **Release Metadata** — Bumped Android \`versionCode\` to 7 and \`versionName\` to \`1.5.0\`.
+
+### Desktop (Windows / Electron)
+- **Background Auto-Updates** — Added \`electron-updater\` with automatic downloads and an install-on-quit flow, plus a **Restart to update** prompt when an update is ready.
+- **Direct Downloads Folder Export** — Markdown exports save to \`Downloads/Notesify/\` with atomic collision handling and a **Show in folder** toast action.
+- **Updated Desktop & Installer Icons** — Rendered \`.ico\` and \`.png\` icons from the Notesify SVG mark for the window, taskbar, and NSIS installer.
+- **Titlebar Clearance** — Added draggable titlebar clearance on the Global AI Chat and focus-mode editor views.
+- **Desktop Import Entry Point** — Added **Import notes** on the empty editor screen and empty folders.`,
+    highlights: [
+      {
+        title: 'Offline-First Todos & Up Next',
+        tag: 'Productivity',
+        description: 'Manage tasks in /todos, check off Up Next items from home, and turn selected note text into a todo.',
+      },
+      {
+        title: 'Warm Parchment Light Theme',
+        tag: 'UI Refresh',
+        description: 'Reworked light surfaces with warm paper tones, espresso text, rust accents, and consistent Settings styling across every tab.',
+      },
+      {
+        title: 'Word Lookup & Translate, Rebuilt',
+        tag: 'Editor UX',
+        description: 'Redesigned selection flyout with cached FreeDict definitions, translations, a language picker, copy, and replace-selection actions.',
+      },
+      {
+        title: 'Markdown Export, Import & AI Tags',
+        tag: 'Workspace',
+        description: 'Export .md files, import .md/.txt/.html notes with zero added dependencies, and let Iris auto-tag notes.',
+      },
+      {
+        title: 'Android Keyboard-Aware Editor',
+        tag: 'Mobile UX',
+        description: 'The editor, selection toolbar, and mobile actions track the keyboard cleanly with no double inset or hidden controls.',
+      },
+      {
+        title: 'Desktop Auto-Updates & Direct Export',
+        tag: 'Desktop',
+        description: 'Background updates with a restart prompt, direct Downloads/Notesify exports, and refreshed installer icons.',
+      },
+    ],
+    technicalNotes: [
+      'Shared: Added HybridTodoRepository, NoteQuickSwitcher, WordLookupFlyout, noteExportService.ts, and noteImportService.ts.',
+      'Design: Rebuilt light-theme tokens around warm parchment and rust, unified Settings tabs, and constrained dialog height/scroll chains.',
+      'Android: Unified keyboard inset via Capacitor Keyboard events and --keyboard-offset, disabled double IME padding, and added Open with/Share-to-Notesify file intents.',
+      'Desktop: Added save-export-file/show-item-in-folder IPC handlers, SVG-derived .ico icons, titlebar clearance, and electron-updater background updates.',
+      'AI: Added tags schema and normalization to create_note and update_note tools.',
+      'Sync: Todos and notes stay offline-first through Dexie storage and the existing delta-sync queue.',
+    ],
+    assets: [
+      {
+        name: 'Notesify.Setup.1.5.0.exe',
+        size: 135800000,
+        sizeFormatted: '~130 MB',
+        downloadUrl: 'https://github.com/badalsahani20/notesify/releases/download/v1.5.0/Notesify.Setup.1.5.0.exe',
+      },
+      {
+        name: 'Notesify-1.5.0.apk',
+        size: 13100000,
+        sizeFormatted: '~12 MB',
+        downloadUrl: 'https://github.com/badalsahani20/notesify/releases/download/v1.5.0/Notesify-1.5.0.apk',
+      },
+    ],
+  },
+  {
     id: 394000000,
     version: 'v1.4.0',
     tagName: 'v1.4.0',

@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, RotateCw, X } from "lucide-react";
 
 type NotesPanelHeaderProps = {
   breadcrumbRoot: string;
@@ -7,6 +7,8 @@ type NotesPanelHeaderProps = {
   isFocusMode: boolean;
   actionLabel?: string;
   onAction?: () => void;
+  onRefresh?: () => void;
+  isRefreshing?: boolean;
   onClose: () => void;
   onBack?: () => void;
 };
@@ -18,6 +20,8 @@ const NotesPanelHeader = ({
   isFocusMode,
   actionLabel,
   onAction,
+  onRefresh,
+  isRefreshing = false,
   onClose,
   onBack,
 }: NotesPanelHeaderProps) => {
@@ -46,6 +50,19 @@ const NotesPanelHeader = ({
       )}
 
       <div className="flex items-center gap-2">
+        {onRefresh ? (
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={isRefreshing}
+            className="hidden md:inline-flex items-center justify-center rounded-md p-1.5 text-[var(--muted-text)] transition hover:bg-[var(--surface-ghost)] hover:text-[var(--text-strong)] cursor-pointer disabled:opacity-50"
+            title="Sync notes"
+            aria-label="Sync notes"
+          >
+            <RotateCw size={13} className={isRefreshing ? "animate-spin text-[var(--text-strong)]" : ""} />
+          </button>
+        ) : null}
+
         {actionLabel && onAction ? (
           <button
             type="button"

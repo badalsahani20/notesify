@@ -11,6 +11,7 @@ import api from "@/lib/api";
 import { useAuthStore } from "@/store/useAuthStore";
 import { toast } from "sonner";
 import { triggerSelectionHaptic } from "@/utils/haptics";
+import { useCreateNoteMutation } from "@/hooks/notes/useNotesMutations";
 
 const KEYBOARD_OFFSET_EVENT = "notesify:keyboard-offset";
 const KEYBOARD_ANIMATION_MS = 280;
@@ -18,6 +19,7 @@ const KEYBOARD_ANIMATION_MS = 280;
 export function useCapacitorApp() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { mutateAsync: createNoteAsync } = useCreateNoteMutation();
 
   // Hardware back needs the current route, but re-registering the native
   // listener on every navigation also tore down the keyboard listeners.
@@ -119,8 +121,16 @@ export function useCapacitorApp() {
 
     void StatusBar.getInfo()
       .then((info) => {
-        if (info?.height && typeof info.height === "number" && info.height > 0) {
-          document.documentElement.style.setProperty("--status-bar-height", `${info.height}px`);
+        if (info?.overlaid && typeof info.height === "number" && info.height > 0) {
+          document.documentElement.style.setProperty(
+            "--status-bar-height",
+            `max(${info.height}px, env(safe-area-inset-top, 0px))`
+          );
+        } else {
+          document.documentElement.style.setProperty(
+            "--status-bar-height",
+            "env(safe-area-inset-top, 0px)"
+          );
         }
       })
       .catch(() => {});
@@ -217,4 +227,80 @@ export function useCapacitorApp() {
       void backListenerPromise.then((handle) => handle.remove());
     };
   }, [navigate]);
+
+  // 5. "Open with Notesify" / Share-to-Notesify incoming file handler (Android)
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") {
+      return;
+    }
+
+    interface AndroidFilePayload {
+      unsupported?: boolean;
+      name?: string;
+      mimeType?: string;
+      content?: string;
+    }
+
+    const handleIncomingFile = async (payload: AndroidFilePayload | null) => {
+      if (!payload) return;
+
+      if (payload.unsupported) {
+        const label = payload.name ? `"${payload.name}"` : "This file";
+        if (payload.mimeType === "file_too_large") {
+          toast.error(`${label} is too large to import (max 2 MB).`);
+        } else {
+          toast.error(`${label} isn't supported yet. Supported formats: .md, .txt, .html`);
+        }
+        return;
+      }
+
+      if (typeof payload.content !== "string") return;
+
+      const fileName = payload.name || "Imported note.txt";
+      const toastId = toast.loading(`Importing ${fileName}...`);
+      try {
+        const { parseImportedNoteFile } = await import("@/services/noteImportService");
+        const file = new File([payload.content], fileName, {
+          type: payload.mimeType || "text/plain",
+        });
+        const { title, content } = await parseImportedNoteFile(file);
+        const created = await createNoteAsync({
+          folderId: null,
+          title,
+          content,
+        });
+        toast.success("Note imported!", { id: toastId });
+        if (created?._id) {
+          navigate(`/note/${created._id}`);
+        }
+      } catch (err: any) {
+        toast.error(err?.message || `Could not import "${fileName}". Supported formats: .md, .txt, .html`, {
+          id: toastId,
+        });
+      }
+    };
+
+    const onOpenFileEvent = (e: Event) => {
+      const detail = (e as CustomEvent<AndroidFilePayload>).detail;
+      void handleIncomingFile(detail);
+    };
+
+    window.addEventListener("notesify:android-open-file", onOpenFileEvent);
+
+    // Cold-start check: consume any file intent buffered before React mounted
+    try {
+      const bridge = (window as unknown as { NotesifyAndroidFile?: { consumePending?: () => string | null } })
+        .NotesifyAndroidFile;
+      const pendingRaw = bridge?.consumePending?.();
+      if (pendingRaw) {
+        void handleIncomingFile(JSON.parse(pendingRaw) as AndroidFilePayload);
+      }
+    } catch {
+      // Ignore malformed pending payload
+    }
+
+    return () => {
+      window.removeEventListener("notesify:android-open-file", onOpenFileEvent);
+    };
+  }, [createNoteAsync, navigate]);
 }

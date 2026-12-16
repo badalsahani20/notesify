@@ -54,7 +54,7 @@ export const GlobalChatEmptyState = ({
           <button
             key={card.text}
             type="button"
-            className="flex flex-col items-start text-left p-4 rounded-xl border border-[rgba(255,255,255,0.06)] bg-[rgba(255,255,255,0.035)] hover:bg-[rgba(255,255,255,0.065)] hover:border-[rgba(255,255,255,0.14)] transition-all duration-200"
+            className="flex flex-col items-start text-left p-4 rounded-xl border border-[var(--divider)] bg-[var(--surface-muted)] hover:bg-[var(--surface-ghost)] hover:border-[var(--accent-strong)]/40 transition-all duration-200 cursor-pointer"
             onClick={() => onChipClick(card.text)}
           >
             <span className="text-[10px] uppercase tracking-wider text-[var(--primary-color)] opacity-85 mb-1.5 font-bold">

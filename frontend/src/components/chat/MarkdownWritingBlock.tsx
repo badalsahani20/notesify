@@ -65,8 +65,8 @@ const MarkdownWritingBlock = ({ content }: MarkdownWritingBlockProps) => {
     <div className={`gc-writing-block my-4 ${isEditing ? "gc-writing-is-editing" : ""}`}>
       <div className="gc-writing-header">
         <div className="gc-writing-header-left">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-neutral-400 select-none">
-            <FileText size={13} className="text-neutral-400" />
+          <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--muted-text)] select-none">
+            <FileText size={13} className="text-[var(--muted-text)]" />
             <span>Draft</span>
             {isEditing && (
               <span className="text-[10px] text-amber-400/90 font-normal ml-1">
@@ -105,7 +105,7 @@ const MarkdownWritingBlock = ({ content }: MarkdownWritingBlockProps) => {
           />
         ) : (
           <div
-            className="gc-writing-rendered cursor-text whitespace-normal prose prose-invert prose-slate max-w-none text-slate-100 leading-relaxed font-sans [&>h1]:text-2xl [&>h1]:font-bold [&>h1]:text-white [&>h1]:tracking-tight [&>h1]:mb-3 [&>h1]:mt-1 [&>h2]:text-xl [&>h2]:font-bold [&>h2]:text-white [&>h2]:tracking-tight [&>h2]:mt-4 [&>h2]:mb-2 [&>h3]:text-lg [&>h3]:font-semibold [&>h3]:text-white/90 [&>h3]:mt-3 [&>h3]:mb-2 [&>ul]:list-disc [&>ul]:pl-5 [&>ul]:my-2 [&>ol]:list-decimal [&>ol]:pl-5 [&>ol]:my-2 [&>li]:my-1 [&>p]:my-2 [&>p]:leading-relaxed [&>code]:bg-slate-800 [&>code]:px-1.5 [&>code]:py-0.5 [&>code]:rounded [&>code]:text-slate-200 [&>code]:font-mono [&>code]:text-xs [&>pre]:bg-slate-950/80 [&>pre]:p-3 [&>pre]:rounded-lg [&>pre]:border [&>pre]:border-slate-800 [&>pre]:my-2 [&>table]:w-full [&>table]:my-3 [&>hr]:border-slate-800 [&>hr]:my-3"
+            className="gc-writing-rendered cursor-text whitespace-normal prose dark:prose-invert prose-slate max-w-none text-[var(--text-strong)] leading-relaxed font-sans [&>h1]:text-2xl [&>h1]:font-bold [&>h1]:text-[var(--text-strong)] [&>h1]:tracking-tight [&>h1]:mb-3 [&>h1]:mt-1 [&>h2]:text-xl [&>h2]:font-bold [&>h2]:text-[var(--text-strong)] [&>h2]:tracking-tight [&>h2]:mt-4 [&>h2]:mb-2 [&>h3]:text-lg [&>h3]:font-semibold [&>h3]:text-[var(--text-strong)] [&>h3]:mt-3 [&>h3]:mb-2 [&>ul]:list-disc [&>ul]:pl-5 [&>ul]:my-2 [&>ol]:list-decimal [&>ol]:pl-5 [&>ol]:my-2 [&>li]:my-1 [&>p]:my-2 [&>p]:leading-relaxed [&>code]:bg-[var(--surface-muted)] [&>code]:px-1.5 [&>code]:py-0.5 [&>code]:rounded [&>code]:text-[var(--text-strong)] [&>code]:font-mono [&>code]:text-xs [&>pre]:bg-[var(--panel-bg)] [&>pre]:p-3 [&>pre]:rounded-lg [&>pre]:border [&>pre]:border-[var(--divider)] [&>pre]:my-2 [&>table]:w-full [&>table]:my-3 [&>hr]:border-[var(--divider)] [&>hr]:my-3"
             onClick={handleStartEdit}
             title="Click anywhere to edit"
           >

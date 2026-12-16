@@ -4,6 +4,32 @@ Detailed release history for Notesify. For the product overview, see the [README
 
 ---
 
+## What's New in v1.5.0
+
+### Shared Workspace, Todos & Editor UX
+- **Offline-First Todos**: Added a full-stack Todos workspace (`/todos` with `HybridTodoRepository`, `LocalTodoDataSource`, and backend `/api/todos` endpoints), an **Up Next** quick-add and completion widget on `EmptyEditorState`, and an **Add as Todo** action in `EditorBubbleMenu` to turn selected note text into a task.
+- **Editor Header & Quick Switcher**: Reorganized `EditorHeader` into modular subcomponents (`NoteQuickSwitcher`, `EditorMoreMenu`, `FolderMoveItems`), adding fast in-header note switching and cleaner desktop/mobile action grouping.
+- **FreeDict Word Lookup & Bubble Menu**: Added offline-cached word definitions, phonetics, synonyms, and translations (`dictionaryService.ts` and `WordLookupFlyout.tsx` using shared `Button`, `Select`, and `Badge` primitives). Kept the language picker accessible without falling back to a random language when Hindi is unavailable, and moved **Translate & Define** into the main bubble bar (moving **Add Link** into the `⋯` menu).
+- **Markdown Export (`.md`) & Note Import (`.md`, `.txt`, `.html`)**: Added **Download Markdown (.md)** to `EditorMoreMenu` via a lazy-loaded, zero-dependency `DOMParser` converter (`noteExportService.ts`), and multi-file note import (`noteImportService.ts` and `useImportNotes.ts`) reusing `markdownToHtml` and `DOMPurify`.
+- **Ctrl+Click Link Navigation**: Links in the TipTap editor now open in the browser when clicked with `Ctrl` (Windows/Linux) or `Cmd` (macOS), while plain clicks keep cursor editing intact.
+- **AI Auto-Tagging**: Updated `create_note`, `update_note`, and Iris's system instructions so Iris automatically attaches up to 3 concise lowercase topic tags when creating or updating notes.
+
+### Desktop (Windows / Electron)
+- **Direct `Downloads/Notesify/` Export**: Added `save-export-file` (atomic `flag: 'wx'` writes with `name (1).md` collision handling) and `show-item-in-folder` IPC handlers, paired with a **Show in folder** toast button.
+- **Updated SVG Desktop & Installer Icons**: Rendered `build/icon.ico`, `build/icon.png`, `desktop/icon.ico`, and `desktop/icon.png` from `notesify-favicon.svg` and wired them into `package.json` and `desktop/main.js`.
+- **Titlebar Clearance**: Added a 36px draggable `.desktop-header` strip at the top of `GlobalChatPage` and focus-mode titlebar padding in `EditorHeader` so controls stay clear of Windows window buttons.
+- **Desktop Import Entry Point**: Replaced the **Search notes** button on `EmptyEditorState` with **Import notes**.
+- **Background Auto-Updates**: Added `electron-updater` (`autoDownload` and `autoInstallOnAppQuit`) in `desktop/main.js` with `window.electronAPI.updater` in `desktop/preload.cjs`, updating `useDesktopUpdateStore` and `DesktopUpdateToast` to show a **Restart to update** prompt once the download finishes.
+
+### Android
+- **Mobile What's New Sheet**: Redesigned `WhatsNewModal` into a compact bottom sheet (`max-h-[64dvh]`) with a grabber handle and safe-area footer padding instead of a near-fullscreen modal.
+- **Splash Logo Safe-Zone Fix**: Scaled `notesify_splash_logo.xml` to fit inside Android 12+'s `72dp` circular splash mask so the rounded-square tile corners are no longer clipped.
+- **Mobile Import & Documents Export**: Added an **Import notes** button inside `NotesPanelSearch` on viewports `<= 960px`, and saved Markdown exports to `Documents/Notesify/` via `@capacitor/filesystem`.
+- **Release Metadata**: Bumped Android `versionCode` from `6` to `7` and `versionName` to `1.5.0`.
+- **Update Prompt**: Added `useAndroidUpdateCheck` and `AndroidUpdateSheet` to check `notesify.in/api/releases` every 12 hours on native Android and open `notesify.in/download` when a newer APK release is available.
+
+---
+
 ## What's New in v1.4.0
 
 ### Offline-First Tag System

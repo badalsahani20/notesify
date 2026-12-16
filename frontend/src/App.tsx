@@ -18,6 +18,7 @@ const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage"));
 // Core layout components imported directly so offline navigation never fails on dynamic chunk fetching
 import NotesListPanel from "./components/notes/NotesListPanel";
 import FolderWorkspace from "./components/folders/FolderWorkspace";
+import TodosPage from "./pages/TodosPage";
 
 // Lazy-loaded routes with speculative preloading
 const preloadNoteEditor = () => import("./pages/NoteEditor");
@@ -32,12 +33,15 @@ const SharedNotePage = lazy(() => import("./pages/SharedNotePage"));
 
 import WelcomeLoader from "./components/ui/WelcomeLoader";
 import { useCapacitorApp } from "./hooks/useCapacitorApp";
+import { useAndroidUpdateCheck } from "./hooks/useAndroidUpdateCheck";
+import { AndroidUpdateSheet } from "./components/ui/AndroidUpdateSheet";
 import { isOnline } from "./lib/connectivity";
 
 const RouteLoader = () => <WelcomeLoader />;
 
 function App() {
   useCapacitorApp();
+  const { updateInfo, dismissUpdate, openDownloadPage } = useAndroidUpdateCheck();
   const { user, accessToken, authChecked, offlineSession } = useAuthStore();
   const isAuthenticated = Boolean(
     authChecked && user && (accessToken || offlineSession || !isOnline()),
@@ -74,6 +78,11 @@ function App() {
   return (
     <>
       <Toaster position="bottom-right" />
+      <AndroidUpdateSheet
+        updateInfo={updateInfo}
+        onDismiss={dismissUpdate}
+        onDownload={openDownloadPage}
+      />
       <Suspense fallback={<RouteLoader />}>
         <Routes>
           {/* Public routes */}
@@ -97,6 +106,7 @@ function App() {
               <Route path="/chat" element={<GlobalChatPage />} />
               <Route path="/chat/:sessionId" element={<GlobalChatPage />} />
               <Route path="/folders" element={<FolderWorkspace />} />
+              <Route path="/todos" element={<TodosPage />} />
               <Route path="/favorites" element={<EmptyState />} />
               <Route path="/favorites/note/:noteId" element={<NoteEditor />} />
               <Route path="/tags/:tag" element={<EmptyState />} />

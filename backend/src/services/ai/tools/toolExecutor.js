@@ -41,9 +41,11 @@ export class ToolExecutor {
         // Same content pipeline as the HTTP create route: markdown in from the
         // model, TipTap-compatible sanitized HTML in the database.
         const content = sanitizeNoteHtml(ensureBlockHtml(rawContent));
+        const tags = normalizeTags(args?.tags);
         const note = await createNewNote(userId, {
           title: title || "Untitled Note",
           content,
+          tags,
           version: 1,
         });
 
@@ -70,6 +72,7 @@ export class ToolExecutor {
             folder: note.folder ? String(note.folder) : null,
             color: note.color || "#ffffff",
             pinned: Boolean(note.pinned),
+            tags: Array.isArray(note.tags) ? note.tags : [],
             isArchived: Boolean(note.isArchived),
             isDeleted: false,
             version: note.version,

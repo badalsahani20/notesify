@@ -480,24 +480,42 @@ export const sendAppReleaseEmail = async (email, name) => {
     const year = new Date().getFullYear();
     const firstName = name ? name.split(" ")[0] : "there";
     const downloadUrl = "https://notesify.in/download";
+    const webAppUrl = "https://app.notesify.in";
     const replyToEmail = process.env.MAIL_REPLY_TO || "badalsahani1221@gmail.com";
+
+    const notesListImgUrl =
+        "https://res.cloudinary.com/dnq8i9e92/image/upload/q_auto,f_jpg,w_640/v1796371866/notesify/releases/v1.4.0/notesList.jpg";
+    const folderListImgUrl =
+        "https://res.cloudinary.com/dnq8i9e92/image/upload/q_auto,f_jpg,w_640/v1796371867/notesify/releases/v1.4.0/folderList.jpg";
 
     const mailOptions = {
         from: process.env.MAIL_FROM || "Notesify <noreply@notesify.in>",
         replyTo: replyToEmail,
         to: email,
-        subject: `Notesify for Windows and Android is ready`,
+        subject: "Notesify v1.4.0 — A cleaner look, offline tags & a faster experience",
         text: `Hi ${firstName},
 
-We just released official Notesify apps for Windows and Android so you can take notes and review quizzes without browser clutter.
+Notesify v1.4.0 is here! We've rolled out our biggest refinement yet across the web, Windows, and Android.
 
-What's new:
-• Windows Desktop App: Instant launch, keyboard shortcuts, and zero browser distractions.
-• Android Mobile App: Quick note-taking on the go that automatically syncs back to your desktop.
-• Offline-First: Write freely even when your Wi-Fi drops. Notes save locally first and sync the moment you are back online.
+Here's what's new:
 
-Both apps are included with your existing account. You can download them directly from our website:
-${downloadUrl}
+📌 Organize with #tags
+Add up to 3 tags to any note, filter your notes by tag, and keep everything working offline with automatic sync.
+
+🎨 A cleaner, calmer interface
+Redesigned note cards, a streamlined editor, and a more comfortable dark mode make Notesify feel better to use.
+
+⚡ A faster experience
+Quicker synchronization, smoother navigation across devices, swipe gestures on mobile, a new bottom dock, and a more responsive note list.
+
+✨ A smarter Iris
+Iris now streams responses live, with structured cards and highlights that make answers easier to follow and scan.
+
+Ready to explore the update?
+Update or download Notesify: ${downloadUrl}
+Already using Notesify on the web? Open the app: ${webAppUrl}
+
+Found something off or have an idea? Just hit reply. I read every message.
 
 Best,
 Badal & The Notesify Team
@@ -509,18 +527,22 @@ https://notesify.in
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Notesify for Windows and Android</title>
+  <title>Notesify v1.4.0</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #0c0c0e; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #e4e4e7; -webkit-font-smoothing: antialiased;">
-  <!-- Hallmark · component: app-release-email · genre: modern-minimal · theme: obsidian · contrast: AAA -->
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #0c0c0e; padding: 48px 16px;">
+  <!-- Hidden Preheader (controls Gmail / Android notification snippet) -->
+  <div style="display: none; font-size: 1px; color: #0c0c0e; line-height: 1px; max-height: 0px; max-width: 0px; opacity: 0; overflow: hidden; mso-hide: all;">
+    Redesigned note cards, dark mode polish, faster sync, and live-streaming Iris cards across web, Windows, and Android.&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
+  </div>
+  <!-- Hallmark · component: app-release-email · version: 1.4.0 · theme: obsidian-fullwidth -->
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #0c0c0e;">
     <tr>
-      <td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; background-color: #141417; border: 1px solid #232328; border-radius: 12px; overflow: hidden; text-align: left;">
+      <td align="center" style="padding: 20px 16px 32px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 640px; text-align: left;">
 
           <!-- Top Brand Bar -->
           <tr>
-            <td style="padding: 28px 36px 20px 36px; border-bottom: 1px solid #232328;">
+            <td style="padding: 8px 0 16px 0; border-bottom: 1px solid #232328;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                 <tr>
                   <td>
@@ -536,7 +558,7 @@ https://notesify.in
                     </table>
                   </td>
                   <td align="right" valign="middle">
-                    <span style="font-size: 12px; color: #71717a;">notesify.in/download</span>
+                    <span style="font-size: 12px; font-weight: 600; color: #a1a1aa;">v1.4.0</span>
                   </td>
                 </tr>
               </table>
@@ -545,86 +567,104 @@ https://notesify.in
 
           <!-- Editorial Lead -->
           <tr>
-            <td style="padding: 32px 36px 18px 36px;">
-              <h1 style="margin: 0 0 16px 0; font-size: 22px; font-weight: 700; line-height: 1.35; color: #ffffff; letter-spacing: -0.4px;">
-                Notesify is now on your desktop and phone.
+            <td style="padding: 24px 0 20px 0;">
+              <h1 style="margin: 0 0 14px 0; font-size: 22px; font-weight: 700; line-height: 1.35; color: #ffffff; letter-spacing: -0.4px;">
+                Notesify v1.4.0 is here.
               </h1>
-              <p style="margin: 0 0 14px 0; font-size: 15px; line-height: 1.6; color: #a1a1aa;">
+              <p style="margin: 0 0 12px 0; font-size: 15px; line-height: 1.65; color: #a1a1aa;">
                 Hi ${firstName},
               </p>
-              <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #a1a1aa;">
-                You no longer have to keep a browser tab pinned just to write down a quick thought. Official Notesify apps for <strong>Windows</strong> and <strong>Android</strong> are now available to download.
+              <p style="margin: 0; font-size: 15px; line-height: 1.65; color: #a1a1aa;">
+                Notesify <strong style="color: #e4e4e7;">v1.4.0</strong> is here! We've rolled out our biggest refinement yet across the web, Windows, and Android.
               </p>
             </td>
           </tr>
 
-          <!-- Feature Breakdown -->
+          <!-- Showcase 1: Notes UI + Offline #tags -->
           <tr>
-            <td style="padding: 8px 36px 24px 36px;">
+            <td style="padding: 4px 0 24px 0; border-bottom: 1px solid #1f1f24;">
+              <p style="margin: 0 0 6px 0; font-size: 16px; font-weight: 600; color: #ffffff;">
+                📌 Redesigned Notes UI &amp; Offline #tags
+              </p>
+              <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.65; color: #a1a1aa;">
+                Cleaner note cards, a streamlined editor, and up to 3 offline <strong style="color: #e4e4e7;">#tags</strong> per note—filter instantly by tag and keep everything synced across devices.
+              </p>
+              <img src="${notesListImgUrl}" alt="Notesify v1.4.0 redesigned notes list with offline #tags and bottom dock" style="display: block; width: 100%; max-width: 340px; height: auto; border-radius: 10px; border: 1px solid #26262c;" />
+            </td>
+          </tr>
+
+          <!-- Middle Highlights: Performance & Iris -->
+          <tr>
+            <td style="padding: 8px 0 16px 0;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 
-                <!-- 01 Windows -->
+                <!-- Faster experience -->
                 <tr>
-                  <td width="36" valign="top" style="padding: 14px 0 16px 0; font-size: 12px; font-weight: 700; color: #52525b; font-family: monospace;">01</td>
-                  <td style="padding: 14px 0 16px 12px; border-bottom: 1px solid #1f1f24;">
-                    <p style="margin: 0 0 4px 0; font-size: 14px; font-weight: 600; color: #ffffff;">Windows Desktop App</p>
-                    <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #71717a;">Instant launch with keyboard shortcuts, distraction-free writing, and no browser tab clutter.</p>
+                  <td width="28" valign="top" style="padding: 14px 0 14px 0; font-size: 12px; font-weight: 700; color: #52525b; font-family: monospace;">01</td>
+                  <td style="padding: 14px 0 14px 10px; border-bottom: 1px solid #1f1f24;">
+                    <p style="margin: 0 0 4px 0; font-size: 15px; font-weight: 600; color: #ffffff;">⚡ A faster experience</p>
+                    <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #a1a1aa;">Quicker synchronization, smoother navigation across web, Windows, and Android, swipe gestures on mobile, and a new floating bottom dock.</p>
                   </td>
                 </tr>
 
-                <!-- 02 Android -->
+                <!-- Smarter Iris -->
                 <tr>
-                  <td width="36" valign="top" style="padding: 16px 0 16px 0; font-size: 12px; font-weight: 700; color: #52525b; font-family: monospace;">02</td>
-                  <td style="padding: 16px 0 16px 12px; border-bottom: 1px solid #1f1f24;">
-                    <p style="margin: 0 0 4px 0; font-size: 14px; font-weight: 600; color: #ffffff;">Android Mobile App</p>
-                    <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #71717a;">Quick note capture in your pocket. Everything you write automatically syncs right back to your computer.</p>
-                  </td>
-                </tr>
-
-                <!-- 03 Offline Freedom -->
-                <tr>
-                  <td width="36" valign="top" style="padding: 16px 0 8px 0; font-size: 12px; font-weight: 700; color: #52525b; font-family: monospace;">03</td>
-                  <td style="padding: 16px 0 8px 12px;">
-                    <p style="margin: 0 0 4px 0; font-size: 14px; font-weight: 600; color: #ffffff;">Offline-First Sync</p>
-                    <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #71717a;">Write freely on trains, commutes, or when Wi-Fi drops. Notes save on your device first and synchronize quietly the moment you are back online.</p>
+                  <td width="28" valign="top" style="padding: 14px 0 14px 0; font-size: 12px; font-weight: 700; color: #52525b; font-family: monospace;">02</td>
+                  <td style="padding: 14px 0 14px 10px; border-bottom: 1px solid #1f1f24;">
+                    <p style="margin: 0 0 4px 0; font-size: 15px; font-weight: 600; color: #ffffff;">✨ A smarter Iris</p>
+                    <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #a1a1aa;">Iris now streams responses live with structured cards and semantic highlights, making explanations and takeaways effortless to scan.</p>
                   </td>
                 </tr>
 
               </table>
+            </td>
+          </tr>
+
+          <!-- Showcase 2: Notebooks / Folders + Calmer Dark Mode -->
+          <tr>
+            <td style="padding: 8px 0 26px 0; border-bottom: 1px solid #1f1f24;">
+              <p style="margin: 0 0 6px 0; font-size: 16px; font-weight: 600; color: #ffffff;">
+                🎨 Compact Notebooks &amp; Calmer Dark Mode
+              </p>
+              <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.65; color: #a1a1aa;">
+                Find any notebook faster with a compact grouped layout, live filtering, and easier-on-the-eyes warm graphite dark mode surfaces.
+              </p>
+              <img src="${folderListImgUrl}" alt="Notesify v1.4.0 compact notebooks list and dark mode interface" style="display: block; width: 100%; max-width: 340px; height: auto; border-radius: 10px; border: 1px solid #26262c;" />
             </td>
           </tr>
 
           <!-- Action Container -->
           <tr>
-            <td style="padding: 0 36px 32px 36px;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td style="padding: 22px; background-color: #1a1a1f; border: 1px solid #27272e; border-radius: 8px; text-align: center;">
-                    <p style="margin: 0 0 14px 0; font-size: 14px; color: #e4e4e7; font-weight: 500;">
-                      Included with your existing account. Download directly:
-                    </p>
-                    <a href="${downloadUrl}" style="display: inline-block; padding: 12px 32px; background-color: #ffffff; color: #0c0c0e; text-decoration: none; border-radius: 6px; font-size: 14px; font-weight: 600; letter-spacing: -0.2px;">Download for Windows & Android &rarr;</a>
-                    <p style="margin: 12px 0 0 0; font-size: 12px; color: #71717a;">
-                      Windows 10/11 &middot; Android 7.0 and up
-                    </p>
-                  </td>
-                </tr>
-              </table>
+            <td style="padding: 26px 0 24px 0;">
+              <p style="margin: 0 0 14px 0; font-size: 15px; color: #e4e4e7; font-weight: 500;">
+                Ready to explore the update?
+              </p>
+              <a href="${downloadUrl}" style="display: inline-block; padding: 12px 26px; background-color: #ffffff; color: #0c0c0e; text-decoration: none; border-radius: 8px; font-size: 14px; font-weight: 600; letter-spacing: -0.2px;">Update or download Notesify &rarr;</a>
+              <p style="margin: 14px 0 0 0; font-size: 14px; color: #a1a1aa;">
+                Already using Notesify on the web? <a href="${webAppUrl}" style="color: #ffffff; text-decoration: underline;">Open the app</a>.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Personal Sign-off -->
+          <tr>
+            <td style="padding: 0 0 24px 0;">
+              <p style="margin: 0 0 12px 0; font-size: 14px; line-height: 1.65; color: #a1a1aa;">
+                Found something off or have an idea? Just hit reply. I read every message.
+              </p>
+              <p style="margin: 0; font-size: 14px; line-height: 1.65; color: #e4e4e7;">
+                Best,<br />
+                <strong>Badal &amp; The Notesify Team</strong>
+              </p>
             </td>
           </tr>
 
           <!-- Minimal Footer -->
           <tr>
-            <td style="padding: 22px 36px; border-top: 1px solid #1f1f24; text-align: left;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td style="font-size: 11px; color: #52525b; line-height: 1.6;">
-                    Sent to <span style="color: #71717a;">${email}</span> for your Notesify account.<br />
-                    You can reply directly to this email if you have any questions or feedback.<br />
-                    &copy; ${year} Notesify. <a href="https://notesify.in" style="color: #71717a; text-decoration: underline;">notesify.in</a>
-                  </td>
-                </tr>
-              </table>
+            <td style="padding: 18px 0 0 0; border-top: 1px solid #1f1f24; text-align: left;">
+              <p style="margin: 0; font-size: 12px; color: #52525b; line-height: 1.6;">
+                Sent to <span style="color: #71717a;">${email}</span> for your Notesify account. &copy; ${year} Notesify &middot; <a href="https://notesify.in" style="color: #71717a; text-decoration: underline;">notesify.in</a>
+              </p>
             </td>
           </tr>
 
@@ -638,8 +678,13 @@ https://notesify.in
     };
 
     try {
-        await transporter.sendMail(mailOptions);
-        console.log(`App release announcement sent to: ${email}`);
+        const info = await transporter.sendMail(mailOptions);
+        console.log(`App release announcement sent to: ${email}`, {
+            messageId: info.messageId,
+            accepted: info.accepted,
+            rejected: info.rejected,
+            response: info.response,
+        });
     } catch (error) {
         console.error("Error sending app release announcement:", error);
         throw new Error("Failed to send app release announcement");

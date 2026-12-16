@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Notes from "../models/notes.model.js";
+import { redis } from "../../config/redis.js";
 import { getWelcomeNote } from "../utils/welcomeNote.js";
 import { nanoid } from "nanoid";
 import { stripHtml } from "../utils/stripHtml.js";
@@ -16,6 +17,128 @@ export const findUserNotes = async (userId) => {
         updatedAt: -1,
     });
 }
+
+export const clearNoteCaches = async (userId) =>
+    Promise.all([
+        redis.del(`notes:${userId}`),
+        redis.del(`notes:archive:${userId}`),
+    ]).catch((err) => console.warn("[Redis] clearNoteCaches failed:", err?.message || err));
+
+export const clearSharedNoteCache = async (slug) => {
+    if (!slug) return;
+    try {
+        await redis.del(`shared_note:${slug}`);
+    } catch (err) {
+        console.warn("[Redis] clearSharedNoteCache failed:", err?.message || err);
+    }
+};
+
+const getCachedListWithLock = async (cacheKey, lockKey, fetcher, { cacheEmpty = false } = {}) => {
+    try {
+        const cached = await redis.get(cacheKey);
+        if (cached) return cached;
+
+        const lock = await redis.set(lockKey, "1", { nx: true, ex: 5 });
+        if (lock) {
+            const list = (await fetcher()) || [];
+            if (cacheEmpty || list.length > 0) {
+                await redis.set(cacheKey, list, { ex: 3600 }).catch(() => {});
+            }
+            await redis.del(lockKey).catch(() => {});
+            return list;
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        const retryCache = await redis.get(cacheKey);
+        if (retryCache) return retryCache;
+
+        return (await fetcher()) || [];
+    } catch (err) {
+        console.warn(`[Redis] ${cacheKey} cache error, falling back to DB:`, err?.message || err);
+        return (await fetcher()) || [];
+    }
+};
+
+export const getCachedUserNotes = (userId) =>
+    getCachedListWithLock(
+        `notes:${userId}`,
+        `lock:notes:${userId}`,
+        () => findUserNotes(userId),
+        { cacheEmpty: false }
+    );
+
+export const getCachedArchivedNotes = (userId) =>
+    getCachedListWithLock(
+        `notes:archive:${userId}`,
+        `lock:notes:archive:${userId}`,
+        () => findArchivedNotes(userId),
+        { cacheEmpty: true }
+    );
+
+export const getPublicSharedNote = async (slug) => {
+    const cacheKey = `shared_note:${slug}`;
+
+    try {
+        const cachedData = await redis.get(cacheKey);
+        if (cachedData) {
+            const parsedCache = typeof cachedData === "string" ? JSON.parse(cachedData) : cachedData;
+            if (parsedCache.noteId) {
+                Notes.updateOne({ _id: parsedCache.noteId }, { $inc: { shareViews: 1 } })
+                    .setOptions({ timestamps: false })
+                    .catch(console.error);
+            }
+            return {
+                status: 200,
+                data: {
+                    title: parsedCache.title,
+                    content: parsedCache.content,
+                    updatedAt: parsedCache.updatedAt,
+                },
+            };
+        }
+    } catch (cacheErr) {
+        console.warn("[getSharedNote] Redis cache get failed, falling back to DB:", cacheErr.message || cacheErr);
+    }
+
+    const result = await findByShareSlug(slug);
+    if (!result) {
+        return { status: 404, message: "Note link invalid or disabled" };
+    }
+    if (result.expired) {
+        return { status: 410, message: "This share link has expired" };
+    }
+
+    const responseData = {
+        noteId: result.note._id,
+        title: result.note.title,
+        content: result.note.content,
+        updatedAt: result.note.updatedAt,
+    };
+
+    let ttl = 3600;
+    if (result.note.shareExpiresAt) {
+        const secondsUntilExpiry = Math.floor((new Date(result.note.shareExpiresAt).getTime() - Date.now()) / 1000);
+        if (secondsUntilExpiry <= 0) {
+            return { status: 410, message: "This share link has expired" };
+        }
+        ttl = Math.min(ttl, secondsUntilExpiry);
+    }
+
+    try {
+        await redis.set(cacheKey, JSON.stringify(responseData), { ex: ttl });
+    } catch (cacheErr) {
+        console.warn("[getSharedNote] Redis cache set failed:", cacheErr.message || cacheErr);
+    }
+
+    return {
+        status: 200,
+        data: {
+            title: responseData.title,
+            content: responseData.content,
+            updatedAt: responseData.updatedAt,
+        },
+    };
+};
 
 export const findArchivedNotes = async (userId) => {
     return await Notes.find({ user: userId, isDeleted: false, isArchived: true }).select("-embedding").sort({

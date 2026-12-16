@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
-import { Archive, FileText, Library, Trash2, X } from "lucide-react";
+import { Archive, FileText, Library, ListTodo, Trash2, X } from "lucide-react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import notesifyLogo from "@/assets/notesify-favicon.svg";
 import { mobileDrawerVariants, mobileBackdropVariants } from "@/lib/drawerAnimation";
@@ -122,6 +122,12 @@ const MobileDrawer = ({ open, onClose }: Props) => {
                   label="Notebooks"
                   active={p.startsWith("/folders")}
                   onClick={() => go("/folders")}
+                />
+                <NavRow
+                  icon={ListTodo}
+                  label="Todos"
+                  active={p.startsWith("/todos")}
+                  onClick={() => go("/todos")}
                 />
                 <NavRow
                   icon={Archive}

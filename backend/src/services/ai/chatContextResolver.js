@@ -1,4 +1,5 @@
 import Notes from "../../models/notes.model.js";
+import { getCorePreferences } from "../memoryService.js";
 import GlobalChatSession from "../../models/globalChatSession.model.js";
 import { stripHtml } from "../../utils/stripHtml.js";
 import { summarizeHistory } from "../../utils/summarizeHistory.js";
@@ -527,21 +528,22 @@ export class ChatContextResolver {
       timestamp: new Date().toISOString(),
     });
 
-    // Memories are retrieved on-demand via the recall_memory tool by the agent
-    const memoryContext = "";
-
     const activeNoteId = noteId || currentNote?.id || null;
+    const [prefs, existingNote] = await Promise.all([
+      user?._id ? getCorePreferences(user._id).catch(() => []) : Promise.resolve([]),
+      activeNoteId && user?._id
+        ? Notes.findOne({ _id: activeNoteId, user: user._id }, "title").lean().catch(() => null)
+        : Promise.resolve(null),
+    ]);
+
+    const memoryContext =
+      prefs.length > 0
+        ? `\n[USER PREFERENCES & PROFILE]\n${prefs.map((p) => `- ${p.content}`).join("\n")}\n[/USER PREFERENCES & PROFILE]`
+        : "";
+
     let activeNoteTitle = currentNote?.title;
-    if (activeNoteId && user?._id) {
-      try {
-        const existingNote = await Notes.findOne(
-          { _id: activeNoteId, user: user._id },
-          "title"
-        ).lean();
-        if (existingNote) {
-          activeNoteTitle = existingNote.title;
-        }
-      } catch (_) {}
+    if (existingNote) {
+      activeNoteTitle = existingNote.title;
     }
 
     let activeNoteContext = "";

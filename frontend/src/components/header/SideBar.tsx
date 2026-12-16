@@ -2,13 +2,14 @@ import {
   Archive,
   FileStack,
   Folders,
+  ListTodo,
   Search,
   Settings,
   Star,
   Trash2,
 } from "lucide-react";
 import { NavLink, useParams, useLocation, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useNoteStore } from "@/store/useNoteStore";
 import { usePanelStore } from "@/store/usePanelStore";
 import { cn } from "@/lib/utils";
@@ -19,9 +20,19 @@ const ActivityBar = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { searchQuery, setSearchQuery } = useNoteStore();
+  const [isDragOverNotebooks, setIsDragOverNotebooks]= useState<boolean>(false);
+  const notebooksDragTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { isFolderPanelOpen, closeFolderPanel } = usePanelStore();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const openSettings = useSettingsUIStore((s) => s.openSettings);
+
+  const clearNotebooksDragTimer =  () => {
+    if(notebooksDragTimerRef.current) {
+      clearTimeout(notebooksDragTimerRef.current);
+      notebooksDragTimerRef.current = null;
+    }
+    setIsDragOverNotebooks(false);
+  } 
 
   const toggleNotesPanel = (e: React.MouseEvent) => {
     // Only toggle focus mode if we are actually viewing a note
@@ -72,7 +83,7 @@ const ActivityBar = () => {
                   isNotesActive && "nav-action-btn-active"
                 );
               }}
-              style={{ "--highlight-color": "#10b981" } as any}
+              style={{ "--highlight-color": "var(--accent-strong)" } as any}
               title="All Notes"
             >
               <FileStack size={18} className="nav-icon" />
@@ -84,13 +95,12 @@ const ActivityBar = () => {
               className={({ isActive }) =>
                 cn("nav-action-btn transition-all duration-300", isActive && "nav-action-btn-active")
               }
-              style={{ "--highlight-color": "#fbbf24" } as any}
+              style={{ "--highlight-color": "var(--accent-strong)" } as any}
               title="Favorites"
             >
               <Star size={18} className="nav-icon" />
             </NavLink>
 
-            {/* AI Chat */}
             {/* Iris AI */}
             <NavLink
               to={typeof window !== "undefined" && sessionStorage.getItem("notesify_last_chat_session") ? `/chat/${sessionStorage.getItem("notesify_last_chat_session")}` : "/chat"}
@@ -111,16 +121,55 @@ const ActivityBar = () => {
               onClick={() => {
                 if (isFolderPanelOpen) closeFolderPanel();
               }}
+              onDragOver={(e) => {
+                if(!e.dataTransfer.types.includes("application/notesify-note")) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+                if (!isDragOverNotebooks) setIsDragOverNotebooks(true);
+
+                if(!location.pathname.startsWith("/folders") && !notebooksDragTimerRef.current) {
+                  notebooksDragTimerRef.current = setTimeout(() => {
+                    notebooksDragTimerRef.current = null;
+                    setIsDragOverNotebooks(false);
+                    navigate(`/folders${location.search}`);
+                  }, 220);
+                }
+              }}
+
+              onDragLeave={clearNotebooksDragTimer}
+              onDrop={(e) => {
+                e.preventDefault();
+                clearNotebooksDragTimer();
+                if(!location.pathname.startsWith("/folders")) {
+                  navigate(`/folders${location.search}`);
+                }
+              }}
               className={({ isActive }) =>
                 cn(
                   "nav-action-btn transition-all duration-300",
-                  (isActive || location.pathname.startsWith("/folders")) && "nav-action-btn-active"
+                  (isActive || location.pathname.startsWith("/folders")) && "nav-action-btn-active",
+                  isDragOverNotebooks && "ring-2 ring-[var(--accent-strong)] scale-105 bg-[var(--surface-ghost)]"
                 )
               }
-              style={{ "--highlight-color": "#ffffff" } as any}
+              style={{ "--highlight-color": "var(--accent-strong)" } as any}
               title="Notebooks"
             >
               <Folders size={18} className="nav-icon" />
+            </NavLink>
+
+            {/* Todos navigation */}
+            <NavLink
+              to={`/todos${location.search}`}
+              className={({ isActive }) =>
+                cn(
+                  "nav-action-btn transition-all duration-300",
+                  (isActive || location.pathname.startsWith("/todos")) && "nav-action-btn-active"
+                )
+              }
+              style={{ "--highlight-color": "#34d399" } as any}
+              title="Todos"
+            >
+              <ListTodo size={18} className="nav-icon" />
             </NavLink>
 
             {/* Mobile search button */}

@@ -42,6 +42,30 @@
                 <data android:scheme="https" android:host="notesify.in" />
                 <data android:scheme="https" android:host="app.notesify.in" />
             </intent-filter>
+
+            <!-- "Open with Notesify" for .txt, .md, .html files -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="text/markdown" />
+                <data android:mimeType="text/x-markdown" />
+                <data android:mimeType="text/html" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+
+            <!-- Android Share sheet ("Share to Notesify") -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="text/markdown" />
+                <data android:mimeType="text/x-markdown" />
+                <data android:mimeType="text/html" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
         </activity>
 
         <provider
@@ -55,7 +79,6 @@
         </provider>
     </application>
 
-    <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
 </manifest>

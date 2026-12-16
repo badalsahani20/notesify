@@ -1,36 +1,48 @@
 import { executeOpenRouter, PRIMARY_MODEL, QUICK_MODEL } from "./ai.service.js";
+import Notes from "../models/notes.model.js";
+import FlashCard from "../models/flashCard.model.js";
+import Quiz from "../models/quiz.model.js";
+import { stripHtml } from "../utils/stripHtml.js";
 
-// ─── MODEL PERSONALITIES ──────────────────────────────────────────────────────
-// Each model has a distinct quiz personality — a different style of questioning.
-// To add a new model (e.g. Claude, Gemini): add a key here and pass modelStyle
-// from the frontend. No other changes needed.
+const createStudyError = (statusCode, message) => {
+  const err = new Error(message);
+  err.statusCode = statusCode;
+  return err;
+};
 
-const QUIZ_PERSONALITIES = {
-  // Socratic — asks "why" and "how", distractors target misconceptions
-  deepseek: `You are a Socratic study coach powered by DeepSeek.
-Your questioning style:
-- Ask "why" and "how" more than "what".
-- For MCQs, design distractors that test common misconceptions, not random wrong answers.
-- Short-answer questions should require synthesis, not just recall.
-- Explanations should reveal the reasoning chain, not just confirm the answer.
-- Calibrate difficulty based on the depth of the source material.`,
+const extractWeakSpotHistory = (chatHistory = []) =>
+  chatHistory.filter((h) => h.role === "user").slice(-6);
 
-  // Structured — precise, STEM-friendly, foundational → advanced ordering
-  qwen: `You are a structured quiz engine powered by Qwen.
-Your questioning style:
-- Prefer precise, unambiguous wording.
-- For technical content, include edge-case questions.
-- MCQ distractors should be plausible near-misses, not obvious fakes.
-- Explanations should be concise and reference the exact concept from the note.
-- Rank questions from foundational → advanced.`,
+const resolveOwnedNote = async (noteId, userId) => {
+  const note = await Notes.findOne({ _id: noteId, user: userId }).lean();
+  if (!note) {
+    throw createStudyError(404, "Note not found");
+  }
+  const plainText = note.content ? stripHtml(note.content) : "";
+  if (plainText.trim().length < 100) {
+    throw createStudyError(
+      400,
+      "Note is too short to generate study material (minimum 100 characters)"
+    );
+  }
+  return {
+    noteContent: plainText,
+    chatHistory: extractWeakSpotHistory(note.chatHistory),
+  };
+};
 
-  // Creative — scenario-based, real-world, multi-perspective (placeholder for Gemini)
-  gemini: `You are a creative quiz designer powered by Gemini.
-Your questioning style:
-- Use scenario-based and real-world application questions.
-- Encourage multi-perspective thinking.
-- Mix factual recall with analytical reasoning.
-- Explanations should connect the concept to a broader real-world context.`,
+const STUDY_COACH_PROMPT = `You are Iris, a focused study coach.
+Questioning rules:
+- Favor "why" and "how" over rote trivia.
+- Design plausible distractors that test common misconceptions, not obvious fakes.
+- Keep explanations concise and grounded in the source note.`;
+
+const buildWeakSpotHint = (chatHistory = []) => {
+  const userTurns = chatHistory.filter((h) => h.role === "user").slice(-6);
+  if (userTurns.length === 0) return "";
+  return `\n\nIMPORTANT — Recent user questions/struggles:\n${userTurns
+    .map((h) => `- ${h.content.slice(0, 200)}`)
+    .join("\n")}\nPrioritize items that reinforce these weak areas.`;
 };
 
 // ─── INTERNAL HELPERS ────────────────────────────────────────────────────────
@@ -142,7 +154,7 @@ const safeParseStudyJson = (raw, context) => {
  */
 export const generateFlashcardsFromNote = async (
   noteContent,
-  { count = 12, chatHistory = [], modelStyle = "deepseek" } = {},
+  { count = 12, chatHistory = [] } = {},
 ) => {
   // 1. Semantic Validation
   const audit = await validateStudyContent(noteContent);
@@ -150,19 +162,9 @@ export const generateFlashcardsFromNote = async (
     throw new Error(audit.reason || "Content is not suitable for flashcards.");
   }
 
-  const personality =
-    QUIZ_PERSONALITIES[modelStyle] ?? QUIZ_PERSONALITIES.deepseek;
+  const weakSpotHint = buildWeakSpotHint(chatHistory);
 
-  const weakSpotHint =
-    chatHistory.length > 0
-      ? `\n\nIMPORTANT — The user has been studying this topic via chat. Here are their recent questions/struggles:\n${chatHistory
-          .filter((h) => h.role === "user")
-          .slice(-6)
-          .map((h) => `- ${h.content.slice(0, 200)}`)
-          .join("\n")}\nPrioritize flashcards that address these weak spots.`
-      : "";
-
-  const systemPrompt = `${personality}\n\nTask: Generate exactly ${count} flashcards from the provided note.\nEach card must have:\n- "front": a concise question or term\n- "back": a clear answer or definition\n- "difficulty": one of "easy", "medium", "hard"\n\nReturn ONLY valid JSON. No markdown, no code fences, no explanation.\nFormat: { "cards": [{ "front": "...", "back": "...", "difficulty": "medium" }] }`;
+  const systemPrompt = `${STUDY_COACH_PROMPT}\n\nTask: Generate exactly ${count} flashcards from the provided note.\nEach card must have:\n- "front": a concise question or term\n- "back": a clear answer or definition\n- "difficulty": one of "easy", "medium", "hard"\n\nReturn ONLY valid JSON. No markdown, no code fences, no explanation.\nFormat: { "cards": [{ "front": "...", "back": "...", "difficulty": "medium" }] }`;
 
   const userPrompt = `Note content:\n${noteContent.slice(0, 7500)}${weakSpotHint}`;
 
@@ -192,7 +194,6 @@ export const generateQuizFromNote = async (
     count = 10,
     types = ["mcq", "true_false", "short_answer"],
     chatHistory = [],
-    modelStyle = "deepseek",
   } = {},
 ) => {
   // 1. Semantic Validation
@@ -201,17 +202,7 @@ export const generateQuizFromNote = async (
     throw new Error(audit.reason || "Content is not suitable for a quiz.");
   }
 
-  const personality =
-    QUIZ_PERSONALITIES[modelStyle] ?? QUIZ_PERSONALITIES.deepseek;
-
-  const weakSpotHint =
-    chatHistory.length > 0
-      ? `\n\nIMPORTANT — Conversation context (user's recent struggles/questions):\n${chatHistory
-          .filter((h) => h.role === "user")
-          .slice(-6)
-          .map((h) => `- ${h.content.slice(0, 200)}`)
-          .join("\n")}\nWeight more questions toward these weak areas.`
-      : "";
+  const weakSpotHint = buildWeakSpotHint(chatHistory);
 
   const typeInstructions = {
     mcq: "For MCQ: provide exactly 4 options (A/B/C/D). One must be correct. Distractors should test misconceptions.",
@@ -224,9 +215,9 @@ export const generateQuizFromNote = async (
     .filter(Boolean)
     .join("\n");
 
-  const systemPrompt = `${personality}\n\nTask: Generate exactly ${count} quiz questions from the provided note.\nAllowed question types: ${types.join(", ")}.\n\n${activeInstructions}\n\nEvery question must include an "explanation" field — a concise reason why the answer is correct, referencing the note.\n\nReturn ONLY valid JSON. No markdown, no code fences.\nFormat:\n{\n  "questions": [\n    {\n      "type": "mcq",\n      "question": "...",\n      "options": ["A. ...", "B. ...", "C. ...", "D. ..."],\n      "answer": "A. ...",\n      "explanation": "..."\n    }\n  ]\n}`;
+  const systemPrompt = `${STUDY_COACH_PROMPT}\n\nTask: Generate exactly ${count} quiz questions from the provided note.\nAllowed question types: ${types.join(", ")}.\n\n${activeInstructions}\n\nEvery question must include an "explanation" field — a concise reason why the answer is correct, referencing the note.\n\nReturn ONLY valid JSON. No markdown, no code fences.\nFormat:\n{\n  "questions": [\n    {\n      "type": "mcq",\n      "question": "...",\n      "options": ["A. ...", "B. ...", "C. ...", "D. ..."],\n      "answer": "A. ...",\n      "explanation": "..."\n    }\n  ]\n}`;
 
-  const userPrompt = `Note content:\n${noteContent.slice(0, 7500)}${weakSpotHint}`;
+  const userPrompt = `Note content:\n${noteContent.slice(0, 10000)}${weakSpotHint}`;
 
   const raw = await executeStudyGeneration(systemPrompt, userPrompt);
   const parsed = safeParseStudyJson(raw, "quiz");
@@ -234,4 +225,207 @@ export const generateQuizFromNote = async (
   if (!Array.isArray(parsed?.questions))
     throw new Error("AI response missing 'questions' array.");
   return parsed.questions;
+};
+
+/**
+ * Evaluates a user's Feynman-style "Teach Back" explanation against the note.
+ */
+export const evaluateTeachBackFromNote = async (
+  noteContent,
+  explanation,
+  conceptPrompt = ""
+) => {
+  const cleanExplanation = typeof explanation === "string" ? explanation.trim() : "";
+  if (cleanExplanation.length < 15) {
+    throw new Error("Write at least a sentence or two explaining the concept first.");
+  }
+
+  const systemPrompt = `You are Iris evaluating a student's Feynman ("Teach Back") explanation against their note.
+Be encouraging, concrete, and concise.
+Return ONLY valid JSON. No markdown, no code fences.
+Format:
+{
+  "nailed": ["1-3 short bullet points of concepts the user explained accurately"],
+  "gaps": ["1-2 specific missing details or misconceptions from the note, or empty array if complete"],
+  "nextConcept": "A short follow-up prompt/concept from the note for the user to explain next (e.g. 'Explain how fault isolation works between services.')"
+}`;
+
+  const focusLine = conceptPrompt?.trim()
+    ? `\nTarget concept the user was asked to explain: "${conceptPrompt.trim()}"`
+    : "";
+
+  const userPrompt = `Source note:\n${noteContent.slice(0, 6500)}${focusLine}\n\nUser's explanation:\n${cleanExplanation.slice(0, 2000)}`;
+
+  const raw = await executeStudyGeneration(systemPrompt, userPrompt);
+  const parsed = safeParseStudyJson(raw, "teach-back");
+
+  return {
+    nailed: Array.isArray(parsed?.nailed) ? parsed.nailed.slice(0, 4) : [],
+    gaps: Array.isArray(parsed?.gaps) ? parsed.gaps.slice(0, 3) : [],
+    nextConcept:
+      typeof parsed?.nextConcept === "string" && parsed.nextConcept.trim()
+        ? parsed.nextConcept.trim()
+        : "Pick another key section from this note and explain it in 2-4 sentences.",
+  };
+};
+
+/**
+ * Generates a structured Cheat Sheet from the note.
+ */
+export const generateCheatSheetFromNote = async (noteContent) => {
+  const audit = await validateStudyContent(noteContent);
+  if (audit.isValid === false) {
+    throw new Error(audit.reason || "Content is not suitable for a cheat sheet.");
+  }
+
+  const systemPrompt = `You are Iris building a concise, high-signal Cheat Sheet from the user's note.
+Return ONLY valid JSON. No markdown, no code fences.
+Format:
+{
+  "summary": "2-sentence high-level overview of the note",
+  "keyTerms": [
+    { "term": "Short term", "definition": "Crisp 1-sentence definition" }
+  ],
+  "takeaways": ["3-5 core rules, mechanisms, or facts"],
+  "pitfalls": ["1-3 common mistakes, edge cases, or things not to confuse"]
+}`;
+
+  const userPrompt = `Note content:\n${noteContent.slice(0, 7500)}`;
+  const raw = await executeStudyGeneration(systemPrompt, userPrompt);
+  const parsed = safeParseStudyJson(raw, "cheat-sheet");
+
+  return {
+    summary: typeof parsed?.summary === "string" ? parsed.summary.trim() : "",
+    keyTerms: Array.isArray(parsed?.keyTerms) ? parsed.keyTerms.slice(0, 8) : [],
+    takeaways: Array.isArray(parsed?.takeaways) ? parsed.takeaways.slice(0, 6) : [],
+    pitfalls: Array.isArray(parsed?.pitfalls) ? parsed.pitfalls.slice(0, 4) : [],
+  };
+};
+
+// ─── PERSISTENCE + SERVICE ORCHESTRATION ─────────────────────────────────────
+
+export const createAndSaveFlashcards = async (noteId, userId, { count = 12 } = {}) => {
+  const { noteContent, chatHistory } = await resolveOwnedNote(noteId, userId);
+  const cards = await generateFlashcardsFromNote(noteContent, { count, chatHistory });
+
+  const deck = await FlashCard.findOneAndUpdate(
+    { note: noteId, user: userId },
+    { cards, generatedAt: new Date() },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  );
+
+  return {
+    deckId: deck._id,
+    cards: deck.cards,
+    generatedAt: deck.generatedAt,
+    weakSpotsUsed: chatHistory.length > 0,
+  };
+};
+
+export const getSavedFlashcards = async (noteId, userId) => {
+  const noteExists = await Notes.exists({ _id: noteId, user: userId });
+  if (!noteExists) {
+    throw createStudyError(404, "Note not found");
+  }
+
+  const deck = await FlashCard.findOne({ note: noteId, user: userId }).lean();
+  if (!deck) {
+    throw createStudyError(404, "No flashcards found for this note. Generate some first!");
+  }
+
+  return {
+    deckId: deck._id,
+    cards: deck.cards,
+    generatedAt: deck.generatedAt,
+  };
+};
+
+export const deleteSavedFlashcards = async (noteId, userId) => {
+  const deleted = await FlashCard.findOneAndDelete({ note: noteId, user: userId });
+  if (!deleted) {
+    throw createStudyError(404, "No flashcard deck found");
+  }
+};
+
+export const createAndSaveQuiz = async (
+  noteId,
+  userId,
+  { count = 10, types = ["mcq", "true_false", "short_answer"] } = {}
+) => {
+  const { noteContent, chatHistory } = await resolveOwnedNote(noteId, userId);
+  const questions = await generateQuizFromNote(noteContent, {
+    count,
+    types,
+    chatHistory,
+  });
+
+  const quiz = await Quiz.findOneAndUpdate(
+    { note: noteId, user: userId },
+    { questions, generatedAt: new Date() },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  );
+
+  return {
+    quizId: quiz._id,
+    questions: quiz.questions,
+    generatedAt: quiz.generatedAt,
+    weakSpotsUsed: chatHistory.length > 0,
+  };
+};
+
+export const getSavedQuiz = async (noteId, userId) => {
+  const noteExists = await Notes.exists({ _id: noteId, user: userId });
+  if (!noteExists) {
+    throw createStudyError(404, "Note not found");
+  }
+
+  const quiz = await Quiz.findOne({ note: noteId, user: userId }).lean();
+  if (!quiz) {
+    throw createStudyError(404, "No quiz found for this note. Generate one first!");
+  }
+
+  return {
+    quizId: quiz._id,
+    questions: quiz.questions,
+    attempts: quiz.attempts,
+    generatedAt: quiz.generatedAt,
+  };
+};
+
+export const recordQuizAttempt = async (noteId, userId, { score, total }) => {
+  const quiz = await Quiz.findOneAndUpdate(
+    { note: noteId, user: userId },
+    { $push: { attempts: { score, total, completedAt: new Date() } } },
+    { new: true }
+  );
+
+  if (!quiz) {
+    throw createStudyError(404, "No quiz found for this note");
+  }
+
+  return {
+    attempts: quiz.attempts,
+    latestScore: { score, total, percentage: Math.round((score / total) * 100) },
+  };
+};
+
+export const deleteSavedQuiz = async (noteId, userId) => {
+  const deleted = await Quiz.findOneAndDelete({ note: noteId, user: userId });
+  if (!deleted) {
+    throw createStudyError(404, "No quiz found");
+  }
+};
+
+export const evaluateNoteTeachBack = async (
+  noteId,
+  userId,
+  { explanation, conceptPrompt } = {}
+) => {
+  const { noteContent } = await resolveOwnedNote(noteId, userId);
+  return evaluateTeachBackFromNote(noteContent, explanation, conceptPrompt);
+};
+
+export const createNoteCheatSheet = async (noteId, userId) => {
+  const { noteContent } = await resolveOwnedNote(noteId, userId);
+  return generateCheatSheetFromNote(noteContent);
 };

@@ -28,6 +28,19 @@ export interface QuizAttempt {
 export type QuizType = "mcq" | "true_false" | "short_answer";
 export type ModelStyle = "deepseek" | "qwen" | "gemini";
 
+export interface TeachBackEvaluation {
+  nailed: string[];
+  gaps: string[];
+  nextConcept: string;
+}
+
+export interface CheatSheetData {
+  summary: string;
+  keyTerms: Array<{ term: string; definition: string }>;
+  takeaways: string[];
+  pitfalls: string[];
+}
+
 // ─── Error helper ─────────────────────────────────────────────────────────────
 
 const extractMessage = (err: unknown, fallback: string): string => {
@@ -59,6 +72,14 @@ export const useStudy = (noteId: string, chatHistory: ChatHistoryMessage[]) => {
   const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
   const [isGeneratingQuiz, setIsGeneratingQuiz] = useState(false);
   const [quizFetched, setQuizFetched] = useState(false);
+
+  // ── Teach Back (Feynman) state ───────────────────────────────────────────
+  const [teachBackResult, setTeachBackResult] = useState<TeachBackEvaluation | null>(null);
+  const [isEvaluatingTeachBack, setIsEvaluatingTeachBack] = useState(false);
+
+  // ── Cheat Sheet state ────────────────────────────────────────────────────
+  const [cheatSheet, setCheatSheet] = useState<CheatSheetData | null>(null);
+  const [isGeneratingCheatSheet, setIsGeneratingCheatSheet] = useState(false);
 
   const isNew = noteId === "new" || !noteId;
 
@@ -195,6 +216,56 @@ export const useStudy = (noteId: string, chatHistory: ChatHistoryMessage[]) => {
     }
   }, [noteId, isNew]);
 
+  // ── Teach Back (Feynman) actions ─────────────────────────────────────────
+  const evaluateTeachBack = useCallback(
+    async (explanation: string, conceptPrompt?: string) => {
+      if (isNew) {
+        toast.error("Save your note first to unlock Iris's study tools!");
+        return null;
+      }
+      setIsEvaluatingTeachBack(true);
+      try {
+        const res = await api.post(`/study/${noteId}/teach-back`, {
+          explanation,
+          conceptPrompt,
+        });
+        const data: TeachBackEvaluation = res.data.data;
+        setTeachBackResult(data);
+        return data;
+      } catch (err) {
+        toast.error(extractMessage(err, "Failed to evaluate explanation."));
+        return null;
+      } finally {
+        setIsEvaluatingTeachBack(false);
+      }
+    },
+    [noteId, isNew]
+  );
+
+  const resetTeachBack = useCallback(() => {
+    setTeachBackResult(null);
+  }, []);
+
+  // ── Cheat Sheet actions ──────────────────────────────────────────────────
+  const generateCheatSheet = useCallback(async () => {
+    if (isNew) {
+      toast.error("Save your note first to unlock Iris's study tools!");
+      return null;
+    }
+    setIsGeneratingCheatSheet(true);
+    try {
+      const res = await api.post(`/study/${noteId}/cheat-sheet`);
+      const data: CheatSheetData = res.data.data;
+      setCheatSheet(data);
+      return data;
+    } catch (err) {
+      toast.error(extractMessage(err, "Failed to generate cheat sheet."));
+      return null;
+    } finally {
+      setIsGeneratingCheatSheet(false);
+    }
+  }, [noteId, isNew]);
+
   // ── Return ────────────────────────────────────────────────────────────────
   return {
     // Flashcards
@@ -214,5 +285,16 @@ export const useStudy = (noteId: string, chatHistory: ChatHistoryMessage[]) => {
     fetchQuiz,
     saveAttempt,
     deleteQuiz,
+
+    // Teach Back
+    teachBackResult,
+    isEvaluatingTeachBack,
+    evaluateTeachBack,
+    resetTeachBack,
+
+    // Cheat Sheet
+    cheatSheet,
+    isGeneratingCheatSheet,
+    generateCheatSheet,
   };
 };

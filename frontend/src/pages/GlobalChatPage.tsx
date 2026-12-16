@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useGlobalChatStore } from "@/store/useGlobalChatStore";
 import { useMediaQuery } from "@/hooks/ui/useMediaQuery";
+import { isDesktopApp } from "@/lib/desktop";
 import type { Message } from "@/components/ai/types";
 import { STUDENT_PROMPTS, DEV_PROMPTS } from "@/lib/constants";
 import { PanelLeftOpen } from "lucide-react";
@@ -57,6 +58,7 @@ const GlobalChatPage = () => {
   });
 
   const isMobile = useMediaQuery("(max-width: 960px)");
+  const isDesktop = isDesktopApp();
   const [sidebarOpen, setSidebarOpen] = useState(() => typeof window !== "undefined" && window.innerWidth > 960);
   // Preserve the session list after its first mobile open so subsequent drawer
   // animations do not rebuild every row while the panel is sliding.
@@ -328,10 +330,28 @@ const GlobalChatPage = () => {
 
       {/* ── Main chat area ── */}
       <div className="gc-main relative flex-1 flex flex-col h-full min-h-0 min-w-0 overflow-hidden">
-        {/* Floating Sidebar Toggle — visible only when sidebar is collapsed */}
-        {!sidebarOpen && (
+        {/* Electron Desktop Titlebar Clearance (prevents overlap with native - □ × controls) */}
+        {isDesktop && (
+          <div
+            className="desktop-header h-9 shrink-0 flex items-center px-3 border-b border-[var(--divider)]/50 select-none"
+          >
+            {!sidebarOpen && (
+              <button
+                type="button"
+                className="p-1.5 text-[var(--muted-text)] hover:text-[var(--text-strong)] hover:bg-[var(--surface-ghost)] rounded-lg transition-colors cursor-pointer"
+                onClick={() => setSidebarOpen(true)}
+                title="Open sidebar"
+              >
+                <PanelLeftOpen size={17} />
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Floating Sidebar Toggle — visible only when sidebar is collapsed (non-Electron) */}
+        {!isDesktop && !sidebarOpen && (
           <button
-            className="absolute top-3.5 left-3.5 z-40 p-2 text-zinc-400 hover:text-white hover:bg-white/[0.08] rounded-lg transition-colors cursor-pointer"
+            className="absolute top-3.5 left-3.5 z-40 p-2 text-[var(--muted-text)] hover:text-[var(--text-strong)] hover:bg-[var(--surface-ghost)] rounded-lg transition-colors cursor-pointer"
             onClick={() => setSidebarOpen(true)}
             title="Open sidebar"
           >
@@ -396,7 +416,7 @@ const GlobalChatPage = () => {
                   width: { duration: 0.38, ease: [0.25, 1, 0.5, 1] },
                   opacity: { duration: 0.28, ease: "easeOut" },
                 }}
-                className="relative flex h-full shrink-0 overflow-hidden border-l border-slate-800 bg-[#0c0d12] z-20 shadow-2xl"
+                className="relative flex h-full shrink-0 overflow-hidden border-l border-[var(--divider)] bg-[var(--panel-bg)] z-20 shadow-2xl"
               >
                 {/* Resizing Drag Handle */}
                 <div

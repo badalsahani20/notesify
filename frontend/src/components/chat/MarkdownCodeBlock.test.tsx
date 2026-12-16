@@ -15,7 +15,6 @@ vi.mock("./IrisVisualBlock", () => ({
 }));
 
 import MarkdownCodeBlock from "./MarkdownCodeBlock";
-import ComparisonCardBlock from "./viz/ComparisonCardBlock";
 import SpecSheetBlock from "./viz/SpecSheetBlock";
 
 describe("MarkdownCodeBlock routing", () => {
@@ -44,21 +43,6 @@ describe("MarkdownCodeBlock routing", () => {
 
     expect(html).toContain("gc-code-block");
     expect(html).toContain("TYPESCRIPT");
-  });
-
-  it("renders ComparisonCardBlock directly", () => {
-    const cardData = JSON.stringify({
-      traitLabels: ["Speed"],
-      options: [{ id: "opt1", name: "Option 1", headline: "Fast", traits: ["10x"] }],
-      recommendedId: "opt1",
-      reason: "Faster execution",
-    });
-    const html = renderToStaticMarkup(
-      <ComparisonCardBlock data={cardData} />,
-    );
-
-    expect(html).toContain("Option 1");
-    expect(html).toContain("Faster execution");
   });
 
   it("renders SpecSheetBlock directly", () => {

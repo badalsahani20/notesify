@@ -58,7 +58,7 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({ code }) => {
   return (
     <div 
       ref={containerRef}
-      className="mermaid-container flex justify-center p-4 bg-black/20 rounded-md overflow-x-auto"
+      className="mermaid-container flex justify-center p-4 bg-[#161618] text-zinc-100 rounded-md overflow-x-auto"
       dangerouslySetInnerHTML={{ __html: svgContent || `<div class="animate-pulse h-24 w-full bg-stone-800 rounded"></div>` }}
     />
   );

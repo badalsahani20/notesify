@@ -19,18 +19,18 @@ export const AccountTab = () => {
       <UserProfileCard className="mb-6" />
 
       <SectionLabel>Account Details</SectionLabel>
-      <div className="rounded-xl border border-white/8 bg-white/4 overflow-hidden divide-y divide-white/5">
+      <div className="rounded-xl border border-[var(--divider)] bg-[var(--card)] overflow-hidden divide-y divide-[var(--divider)]">
         <div className="flex justify-between items-center gap-4 px-4 py-3">
-          <span className="text-sm text-zinc-400">Full name</span>
-          <span className="text-sm text-zinc-200 font-medium truncate">{displayName || "-"}</span>
+          <span className="text-sm text-[var(--muted-text)]">Full name</span>
+          <span className="text-sm text-[var(--text-strong)] font-medium truncate">{displayName || "-"}</span>
         </div>
         <div className="flex justify-between items-center gap-4 px-4 py-3">
-          <span className="text-sm text-zinc-400">Email address</span>
-          <span className="text-sm text-zinc-200 font-medium truncate">{displayEmail}</span>
+          <span className="text-sm text-[var(--muted-text)]">Email address</span>
+          <span className="text-sm text-[var(--text-strong)] font-medium truncate">{displayEmail}</span>
         </div>
         <div className="flex justify-between items-center gap-4 px-4 py-3">
-          <span className="text-sm text-zinc-400">Login method</span>
-          <span className="text-sm text-zinc-200 font-medium">
+          <span className="text-sm text-[var(--muted-text)]">Login method</span>
+          <span className="text-sm text-[var(--text-strong)] font-medium">
             {provider === "google"
               ? "Google"
               : provider === "local"
@@ -41,21 +41,21 @@ export const AccountTab = () => {
           </span>
         </div>
         <div className="flex justify-between items-center gap-4 px-4 py-3">
-          <span className="text-sm text-zinc-400">Member since</span>
-          <span className="text-sm text-zinc-200 font-medium text-right">
+          <span className="text-sm text-[var(--muted-text)]">Member since</span>
+          <span className="text-sm text-[var(--text-strong)] font-medium text-right">
             {formattedMemberSince || (isStatsLoading ? "Loading..." : "-")}
           </span>
         </div>
       </div>
 
       <SectionLabel>Danger Zone</SectionLabel>
-      <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-4">
-        <p className="text-sm text-zinc-300 mb-3">
+      <div className="rounded-xl border border-[color-mix(in_srgb,var(--destructive)_26%,transparent)] bg-[color-mix(in_srgb,var(--destructive)_7%,transparent)] p-4">
+        <p className="text-sm text-[var(--text-main)] mb-3">
           Permanently delete your account and all associated data. This action cannot be undone.
         </p>
         <a
           href="mailto:badalsahani233@gmail.com?subject=Account Deletion Request&body=Hi, I'd like to permanently delete my Notesify account."
-          className="inline-flex items-center gap-2 text-sm font-medium text-red-400 hover:text-red-300 transition-colors"
+          className="inline-flex items-center gap-2 text-sm font-medium text-[var(--destructive)] hover:underline transition-colors"
         >
           Request account deletion <ChevronRight size={14} />
         </a>

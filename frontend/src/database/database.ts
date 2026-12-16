@@ -1,12 +1,13 @@
 import Dexie from "dexie";
-import { dbSchemaV1, dbSchemaV2, dbSchemaV3 } from "./tables";
+import { dbSchemaV1, dbSchemaV2, dbSchemaV3, dbSchemaV4 } from "./tables";
 import type { Note } from "@/store/useNoteStore";
 import type { Folder } from "@/store/useFolderStore";
+import type { Todo } from "@/api/todos";
 
 export interface SyncOperation {
     id?: number;
     action: "CREATE" | "UPDATE" | "DELETE" | "HARD_DELETE_NOTE";
-    entity: "note" | "folder";
+    entity: "note" | "folder" | "todo";
     entityId: string;
     payload: unknown;
     timestamp: number;
@@ -14,7 +15,7 @@ export interface SyncOperation {
 
 export interface ConflictRecord {
     id?: number;
-    entity: "note" | "folder";
+    entity: "note" | "folder" | "todo";
     entityId: string;
     action: "CREATE" | "UPDATE" | "DELETE" | "HARD_DELETE_NOTE";
     operation: SyncOperation; // The exact failed operation
@@ -38,12 +39,14 @@ export class NotesDatabase extends Dexie {
     syncQueue!: Dexie.Table<SyncOperation, number>;
     conflictLog!: Dexie.Table<ConflictRecord, number>;
     syncMeta!: Dexie.Table<SyncMetaRecord, string>;
+    todos!: Dexie.Table<Todo, string>;
 
     constructor() {
         super("NotesifyDB");
         this.version(1).stores(dbSchemaV1);
         this.version(2).stores(dbSchemaV2);
         this.version(3).stores(dbSchemaV3);
+        this.version(4).stores(dbSchemaV4);
     }
 }
 

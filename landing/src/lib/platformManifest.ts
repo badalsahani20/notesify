@@ -35,7 +35,7 @@ export const PLATFORM_CONFIGS: Record<OSKey, PlatformConfig> = {
     steps: [
       {
         title: 'Download the APK',
-        desc: 'Tap Download to save Notesify-1.3.5.apk directly to your device.',
+        desc: 'Tap Download to save the latest Notesify APK directly to your device.',
       },
       {
         title: 'Allow Installation',

@@ -106,11 +106,11 @@ export const GlobalChatSidebar = memo(({
             }
           : undefined
       }
-      className="gc-sidebar-inner flex flex-col h-full bg-[#050506] text-white select-none"
+      className="gc-sidebar-inner flex flex-col h-full bg-[var(--surface-muted)] dark:bg-[#09090b] text-[var(--text-strong)] select-none"
     >
           {/* Top Header: Brand + Search & Sidebar collapse icons */}
           <div className="flex items-center justify-between px-3 pt-3.5 pb-2">
-            <span className="font-semibold text-[17px] text-white tracking-tight">
+            <span className="font-semibold text-[17px] text-[var(--text-strong)] tracking-tight">
               Iris
             </span>
             <div className="flex items-center gap-1">
@@ -120,7 +120,7 @@ export const GlobalChatSidebar = memo(({
                   setShowSearch((prev) => !prev);
                   if (showSearch) setSearchQuery("");
                 }}
-                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-[var(--muted-text)] hover:text-[var(--text-strong)] hover:bg-[var(--surface-ghost)] transition-colors cursor-pointer"
                 title="Search chats"
               >
                 <Search size={16} />
@@ -128,7 +128,7 @@ export const GlobalChatSidebar = memo(({
               <button
                 type="button"
                 onClick={() => setSidebarOpen(false)}
-                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-[var(--muted-text)] hover:text-[var(--text-strong)] hover:bg-[var(--surface-ghost)] transition-colors cursor-pointer"
                 title="Close sidebar"
               >
                 <PanelLeft size={16} />
@@ -142,7 +142,7 @@ export const GlobalChatSidebar = memo(({
               <div className="relative flex items-center w-full">
                 <Search
                   size={13}
-                  className="absolute left-2.5 text-zinc-400 pointer-events-none"
+                  className="absolute left-2.5 text-[var(--muted-text)] pointer-events-none"
                 />
                 <input
                   type="text"
@@ -150,13 +150,13 @@ export const GlobalChatSidebar = memo(({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search chats..."
-                  className="w-full bg-white/[0.06] rounded-lg pl-8 pr-7 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-white/20 transition-all"
+                  className="w-full bg-[var(--surface-ghost)] border border-[var(--divider)] rounded-lg pl-8 pr-7 py-1.5 text-xs text-[var(--text-strong)] placeholder:text-[var(--muted-text)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-strong)]/40 transition-all"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
-                    className="absolute right-2 text-zinc-400 hover:text-white cursor-pointer"
+                    className="absolute right-2 text-[var(--muted-text)] hover:text-[var(--text-strong)] cursor-pointer"
                     title="Clear search"
                   >
                     <X size={12} />
@@ -171,19 +171,19 @@ export const GlobalChatSidebar = memo(({
             <button
               type="button"
               onClick={startNewChat}
-              className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[14px] font-normal text-zinc-200 hover:bg-white/[0.08] hover:text-white transition-colors cursor-pointer text-left group"
+              className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[14px] font-normal text-[var(--text-main)] hover:bg-[var(--surface-ghost)] hover:text-[var(--text-strong)] transition-colors cursor-pointer text-left group"
               title="New chat"
             >
               <SquarePen
                 size={16}
-                className="text-zinc-300 group-hover:text-white transition-colors shrink-0"
+                className="text-[var(--muted-text)] group-hover:text-[var(--text-strong)] transition-colors shrink-0"
               />
               <span>New chat</span>
             </button>
           </div>
 
           {/* Section Header */}
-          <div className="px-3 pt-3.5 pb-1.5 text-[12px] font-medium text-zinc-400 select-none">
+          <div className="px-3 pt-3.5 pb-1.5 text-[12px] font-medium text-[var(--muted-text)] select-none">
             {searchQuery.trim() ? "Search results" : "Recents"}
           </div>
 
@@ -194,12 +194,12 @@ export const GlobalChatSidebar = memo(({
                 {[...Array(6)].map((_, i) => (
                   <div
                     key={i}
-                    className="h-8 bg-white/[0.04] rounded-lg animate-pulse"
+                    className="h-8 bg-[var(--surface-ghost)] rounded-lg animate-pulse"
                   />
                 ))}
               </div>
             ) : filteredSessions.length === 0 ? (
-              <p className="text-xs text-zinc-500 text-center py-8 font-normal">
+              <p className="text-xs text-[var(--muted-text)] text-center py-8 font-normal">
                 {searchQuery ? "No matching chats" : "No conversations yet"}
               </p>
             ) : (
@@ -223,8 +223,8 @@ export const GlobalChatSidebar = memo(({
                         className={cn(
                           "w-full text-left flex items-center justify-between gap-2 px-3 py-2 pr-10 rounded-lg text-[13.5px] font-normal transition-colors cursor-pointer group relative",
                           isActive
-                            ? "bg-white/10 text-white font-medium"
-                            : "text-zinc-200/90 hover:text-white hover:bg-white/[0.05]"
+                            ? "bg-[var(--surface-ghost)] text-[var(--text-strong)] font-medium"
+                            : "text-[var(--text-main)] hover:text-[var(--text-strong)] hover:bg-[var(--surface-ghost)]/70"
                         )}
                         title={cleanTitle}
                       >
@@ -240,7 +240,7 @@ export const GlobalChatSidebar = memo(({
                           setOpenMenuId((current) => current === session._id ? null : session._id);
                         }}
                         className={cn(
-                          "gc-session-actions absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-white/10 text-zinc-400 hover:text-white transition-opacity cursor-pointer",
+                          "gc-session-actions absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-[var(--surface-ghost)] text-[var(--muted-text)] hover:text-[var(--text-strong)] transition-opacity cursor-pointer",
                           openMenuId === session._id || isActive
                             ? "opacity-100"
                             : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
@@ -249,7 +249,7 @@ export const GlobalChatSidebar = memo(({
                         <MoreHorizontal size={14} />
                       </button>
                       {openMenuId === session._id && (
-                        <div className="absolute right-2 top-[calc(100%-0.2rem)] z-20 min-w-32 rounded-lg border border-white/10 bg-[#242424] p-1 shadow-xl">
+                        <div className="absolute right-2 top-[calc(100%-0.2rem)] z-20 min-w-32 rounded-lg border border-[var(--divider)] bg-[var(--panel-bg-strong)] p-1 shadow-xl">
                           <button
                             type="button"
                             disabled={deletingSessionId === session._id}
@@ -263,7 +263,7 @@ export const GlobalChatSidebar = memo(({
                               setDeletingSessionId(null);
                               setOpenMenuId(null);
                             }}
-                            className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs text-red-300 hover:bg-red-500/10 hover:text-red-200 disabled:opacity-60"
+                            className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs text-rose-500 dark:text-red-300 hover:bg-rose-500/10 disabled:opacity-60"
                           >
                             <Trash2 size={13} />
                             {deletingSessionId === session._id ? "Deleting…" : "Delete chat"}
@@ -278,7 +278,7 @@ export const GlobalChatSidebar = memo(({
                     type="button"
                     onClick={loadMoreSessions}
                     disabled={sessionsLoadingMore}
-                    className="w-full px-3 py-2.5 mt-1 text-xs text-zinc-400 hover:text-white hover:bg-white/[0.05] rounded-lg transition-colors disabled:opacity-60"
+                    className="w-full px-3 py-2.5 mt-1 text-xs text-[var(--muted-text)] hover:text-[var(--text-strong)] hover:bg-[var(--surface-ghost)] rounded-lg transition-colors disabled:opacity-60"
                   >
                     {sessionsLoadingMore ? "Loading older chats…" : "Load older chats"}
                   </button>

@@ -28,9 +28,9 @@ export const PrivacyPage = () => {
           href: "#how-we-use-your-information",
         },
         {
-          label: "No training of our models",
+          label: "Third-party AI providers",
           description:
-            "Private content is not used to train our own foundation models. External AI providers follow their own policies.",
+            "Notesify does not train or maintain its own foundation models. Iris relies on external cloud AI providers, and the endpoints and models we use are listed by their providers as not training on submitted user data.",
           href: "#how-we-use-your-information",
         },
         {

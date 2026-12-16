@@ -11,6 +11,7 @@ import axios from "axios";
 type ProtectedIds = {
     protectedNoteIds: Set<string>;
     protectedFolderIds: Set<string>;
+    protectedTodoIds: Set<string>;
 };
 
 class SyncEngine {
@@ -18,6 +19,7 @@ class SyncEngine {
     private isPulling: boolean = false;
     private _remoteNotes?: any;
     private _remoteFolders?: any;
+    private _remoteTodos?: any;
 
     private async getRemoteNotes() {
         if (!this._remoteNotes) {
@@ -33,6 +35,14 @@ class SyncEngine {
             this._remoteFolders = new RemoteFolderDataSource();
         }
         return this._remoteFolders;
+    }
+
+    private async getRemoteTodos() {
+        if (!this._remoteTodos) {
+            const { RemoteTodoDataSource } = await import("@/repositories/api/RemoteTodoDataSource");
+            this._remoteTodos = new RemoteTodoDataSource();
+        }
+        return this._remoteTodos;
     }
 
     private conflictChannel: BroadcastChannel | null =
@@ -111,6 +121,8 @@ class SyncEngine {
                 await this.routeNoteOperation(operation);
             } else if (operation.entity === "folder") {
                 await this.routeFolderOperation(operation);
+            } else if (operation.entity === "todo") {
+                await this.routeTodoOperation(operation);
             }
             return true; 
         } catch (error: any) {
@@ -184,11 +196,12 @@ class SyncEngine {
                 }
             }
 
-            // Folders are still a small full collection. Keep them on the
+            // Folders and todos are small full collections. Keep them on the
             // existing path until they need their own delta protocol.
             const folderChanged = await this.pullFolders(protectedIds);
+            const todoChanged = await this.pullTodos(protectedIds);
 
-            return hasChanges || folderChanged;
+            return hasChanges || folderChanged || todoChanged;
         } catch (error) {
             console.warn("[SyncEngine] pullServerChanges warning:", error);
             // If a delta page was applied before the failure, tell the caller
@@ -208,6 +221,9 @@ class SyncEngine {
         const pendingFolderIds = new Set(
             pendingOperations.filter(op => op.entity === "folder").map(op => op.entityId),
         );
+        const pendingTodoIds = new Set(
+            pendingOperations.filter(op => op.entity === "todo").map(op => op.entityId),
+        );
 
         // Also shield entities that have an active UNRESOLVED conflict from being overwritten
         const unresolvedConflicts = await db.conflictLog.where("status").equals("UNRESOLVED").toArray();
@@ -217,10 +233,14 @@ class SyncEngine {
         const conflictedFolderIds = new Set(
             unresolvedConflicts.filter(c => c.entity === "folder").map(c => c.entityId),
         );
+        const conflictedTodoIds = new Set(
+            unresolvedConflicts.filter(c => c.entity === "todo").map(c => c.entityId),
+        );
 
         return {
             protectedNoteIds: new Set<string>([...pendingNoteIds, ...conflictedNoteIds]),
             protectedFolderIds: new Set<string>([...pendingFolderIds, ...conflictedFolderIds]),
+            protectedTodoIds: new Set<string>([...pendingTodoIds, ...conflictedTodoIds]),
         };
     }
 
@@ -416,6 +436,57 @@ class SyncEngine {
                 break;
             case "DELETE":
                 await remoteFolders.deleteFolder(operation.entityId, payload.version);
+                break;
+        }
+    }
+
+    private async pullTodos({ protectedTodoIds }: ProtectedIds): Promise<boolean> {
+        try {
+            let hasChanges = false;
+            const remoteTodosApi = await this.getRemoteTodos();
+            const remoteTodos = await remoteTodosApi.getTodos();
+
+            if (Array.isArray(remoteTodos)) {
+                const remoteTodoIds = new Set(remoteTodos.map(todo => todo._id));
+
+                for (const remoteTodo of remoteTodos) {
+                    if (!remoteTodo?._id || protectedTodoIds.has(remoteTodo._id)) continue;
+
+                    const localTodo = await db.todos.get(remoteTodo._id);
+                    if (!localTodo || (remoteTodo.version && remoteTodo.version > (localTodo.version || 0))) {
+                        await db.todos.put(remoteTodo);
+                        hasChanges = true;
+                    }
+                }
+
+                const allLocalTodos = await db.todos.toArray();
+                for (const localTodo of allLocalTodos) {
+                    if (!remoteTodoIds.has(localTodo._id) && !protectedTodoIds.has(localTodo._id)) {
+                        await db.todos.delete(localTodo._id);
+                        hasChanges = true;
+                    }
+                }
+            }
+
+            return hasChanges;
+        } catch (error) {
+            console.warn("[SyncEngine] pullTodos warning:", error);
+            return false;
+        }
+    }
+
+    private async routeTodoOperation(operation: SyncOperation): Promise<void> {
+        const payload = operation.payload as any;
+        const remoteTodos = await this.getRemoteTodos();
+        switch (operation.action) {
+            case "CREATE":
+                await remoteTodos.createTodo(payload);
+                break;
+            case "UPDATE":
+                await remoteTodos.updateTodo(operation.entityId, payload.updates ?? payload);
+                break;
+            case "DELETE":
+                await remoteTodos.deleteTodo(operation.entityId);
                 break;
         }
     }

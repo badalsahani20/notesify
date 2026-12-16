@@ -57,7 +57,7 @@ const ThinkingWidget = memo(({ isThinking, thinkingTime, thought }: ThinkingWidg
   // Done: closed time badge — no content, nothing to expand
   if (thinkingTime && thinkingTime > 0) {
     return (
-      <div className="flex items-center gap-1.5 text-[13px] font-medium text-white/70 py-0.5 select-none">
+      <div className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--muted-text)] py-0.5 select-none">
         <span>Thought for {thinkingTime}s</span>
       </div>
     );
@@ -91,7 +91,7 @@ const SlowResponseHint = memo(({ active }: { active: boolean }) => {
   if (!visible) return null;
 
   return (
-    <div className="mt-0.5 text-[11.5px] font-normal text-white/45 select-none">
+    <div className="mt-0.5 text-[11.5px] font-normal text-[var(--muted-text)] opacity-80 select-none">
       This is taking a little longer than usual — still working on it.
     </div>
   );
@@ -347,7 +347,7 @@ const ChatMessageRow = memo(({
         <div className="gc-msg-bubble gc-msg-bubble-ai" data-slot="message-bubble-content">
           {/* Unified Agentic Task Indicators with TextShimmer */}
           {isWorking && hasAgenticTask && (
-            <div className="flex flex-col gap-1 text-xs font-semibold my-1 text-white">
+            <div className="flex flex-col gap-1 text-xs font-semibold my-1 text-[var(--text-strong)]">
               {noteReadActivity && (
                 <TextShimmer duration={2.5}>
                   {noteReadActivity.status === "success"
@@ -408,7 +408,7 @@ const ChatMessageRow = memo(({
 
           {/* Message content with StreamingResponse */}
           {effectiveDisplayText ? (
-            <div className="gc-markdown max-w-full select-text text-white" data-ms-editor="false" spellCheck={false} translate="no">
+            <div className="gc-markdown max-w-full select-text text-[var(--text-strong)]" data-ms-editor="false" spellCheck={false} translate="no">
               <StreamingResponse
                 status={isActiveStream && isStreaming ? "streaming" : "complete"}
                 copyText={effectiveDisplayText}
@@ -428,7 +428,7 @@ const ChatMessageRow = memo(({
           {/* Existing Sources UI */}
           {citations.length > 0 && (
             <div className="mt-3 pt-2.5 border-t border-white/5">
-              <div className="text-[11px] font-medium text-neutral-400 uppercase tracking-wider mb-2">
+              <div className="text-[11px] font-medium text-[var(--muted-text)] uppercase tracking-wider mb-2">
                 Sources
               </div>
               <div className="flex flex-wrap gap-2">
@@ -595,10 +595,10 @@ const ChatMessageRow = memo(({
 
         {/* Hover Copy Button */}
         {msg.text && (
-          <div className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200 absolute -bottom-2 -right-2 flex items-center bg-[#181818] border border-white/10 shadow-xl p-0.5 rounded-md z-10 cursor-pointer">
+          <div className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200 absolute -bottom-2 -right-2 flex items-center bg-[var(--panel-bg-strong)] border border-[var(--divider)] shadow-xl p-0.5 rounded-md z-10 cursor-pointer">
             <button
               onClick={() => onCopy(msg.text, msg.id)}
-              className="p-1 rounded hover:bg-white/10 text-white/50 hover:text-white transition-colors flex items-center justify-center cursor-pointer"
+              className="p-1 rounded hover:bg-[var(--surface-ghost)] text-[var(--muted-text)] hover:text-[var(--text-strong)] transition-colors flex items-center justify-center cursor-pointer"
               title="Copy prompt"
             >
               {isCopied ? (

@@ -4,6 +4,8 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Clock, ArrowDownAz, ListFilter } from "lucide-react";
 import NoteCard from "./NoteCard";
 import FolderCard from "../folders/FolderCard";
+import emptyNotesImg from "@/assets/empty-notes.png";
+import emptyTrashImg from "@/assets/empty-trash.png";
 import NoteDeleteDialog, { SKIP_NOTE_DELETE_CONFIRM_KEY } from "@/components/notes/NoteDeleteDialog";
 import NotesPanelHeader from "@/components/notes/NotesPanelHeader";
 import NotesPanelSearch from "@/components/notes/NotesPanelSearch";
@@ -14,6 +16,9 @@ import { useFolderStore } from "@/store/useFolderStore";
 import { useNoteStore, type Note, type TrashFolder } from "@/store/useNoteStore";
 import { NotesListSkeleton } from "@/components/ui/notesListSkeleton";
 import { useNotesQuery, useTrashQuery, useArchivedQuery } from "@/hooks/notes/useNotesQuery";
+import { useImportNotes } from "@/hooks/notes/useImportNotes";
+import { usePullToRefresh } from "@/hooks/ui/usePullToRefresh";
+import { PullToRefreshIndicator } from "@/components/ui/PullToRefreshIndicator";
 import { useQueryClient } from "@tanstack/react-query";
 import { 
   useDeleteNoteMutation,
@@ -61,6 +66,7 @@ const NotesListPanel = () => {
   const { folders, hasFetched: hasFetchedFolders } = useFolderStore();
   const queryClient = useQueryClient();
   const { noteId, folderId } = useParams();
+  const { importFiles: handleImportFiles, isImporting } = useImportNotes(folderId);
   const navigate = useNavigate();
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
@@ -230,13 +236,33 @@ const NotesListPanel = () => {
   useEffect(() => {
     const interval = setInterval(() => {
       setStableNow(Date.now());
-    }, 30000); // 30s is precise enough for "2h ago"
+    }, 30000);
     return () => clearInterval(interval);
   }, []);
 
  const [renderLimit, setRenderLimit] = useState(rememberedRenderLimit);
 const notesScrollRafRef = useRef<number | null>(null);
 const notesScrollContainerRef = useRef<HTMLDivElement | null>(null);
+
+const handlePullRefresh = useCallback(async () => {
+  const { SyncService } = await import("@/services/SyncService");
+  await SyncService.pullServerChanges();
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["notes"] }),
+    queryClient.invalidateQueries({ queryKey: ["folders"] }),
+    queryClient.invalidateQueries({ queryKey: ["todos"] }),
+  ]);
+}, [queryClient]);
+
+const {
+  pullDistance,
+  isRefreshing: isPullRefreshing,
+  isReady: isPullReady,
+  touchHandlers,
+} = usePullToRefresh({
+  scrollRef: notesScrollContainerRef,
+  onRefresh: handlePullRefresh,
+});
 const restoredScrollKeyRef = useRef<string | null>(null);
 const scrollKey = isRecentView ? `${location.pathname}?recent=1` : location.pathname;
 
@@ -252,9 +278,6 @@ useLayoutEffect(() => {
   }
 }, [isInitialNotesLoad, scrollKey]);
 
-// Scroll fires far more often than the list needs to grow. Coalesce to one
-// check per frame and bail out when the limit would not change, otherwise the
-// whole note list re-renders repeatedly during a single fling.
 const handleNotesScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
   const el = e.currentTarget;
   if (notesScrollRafRef.current !== null) return;
@@ -397,6 +420,8 @@ useEffect(() => () => {
           isFocusMode={isFocusMode}
           actionLabel={isTrashRoute && totalTrashCount > 0 ? "Clear All" : undefined}
           onAction={isTrashRoute && totalTrashCount > 0 ? () => void emptyTrash() : undefined}
+          onRefresh={() => void handlePullRefresh()}
+          isRefreshing={isPullRefreshing}
           onClose={closeNoteList}
           onBack={folderId ? () => navigate(`/folders/${folderId}`) : undefined}
         />
@@ -406,7 +431,8 @@ useEffect(() => () => {
           query={searchQuery}
           onQueryChange={setSearchQuery}
           onCreateNote={handleCreateNote}
-          isPending={false}
+          onImportFiles={!isTrashRoute && !isArchiveRoute ? handleImportFiles : undefined}
+          isPending={isImporting}
         />
 
         {/* Quick filter chips */}
@@ -471,7 +497,17 @@ useEffect(() => () => {
           </DropdownMenu>
         </div>
 
-        <div ref={notesScrollContainerRef} onScroll={handleNotesScroll} className="custom-scrollbar mobile-notes-scroll gpu-scroll flex-1 space-y-3 overflow-y-auto px-3 pb-4">
+        <div
+          ref={notesScrollContainerRef}
+          onScroll={handleNotesScroll}
+          {...touchHandlers}
+          className="custom-scrollbar mobile-notes-scroll gpu-scroll overscroll-y-contain flex-1 space-y-3 overflow-y-auto px-3 pb-4"
+        >
+          <PullToRefreshIndicator
+            pullDistance={pullDistance}
+            isRefreshing={isPullRefreshing}
+            isReady={isPullReady}
+          />
           {isInitialNotesLoad ? (
             <NotesListSkeleton />
           ) : shouldShowNotesError ? (
@@ -486,13 +522,36 @@ useEffect(() => () => {
             <motion.div
               initial={{ opacity: 0, y: 5 }}
               animate={{ opacity: 1, y: 0 }}
-              className="empty-pane-message"
+              className="empty-pane-message flex flex-col items-center justify-center gap-3.5 py-10 px-4 text-center"
             >
-              {location.pathname === "/favorites"
-                ? "Star a note to keep it here."
-                : location.pathname === "/archive"
-                  ? "Archive a note to keep it out of your main workspace."
-                  : "No notes match this view yet. Create one to start filling the workspace."}
+              <div className="h-44 w-44 sm:h-48 sm:w-48 select-none">
+                <img
+                  src={isTrashRoute ? emptyTrashImg : emptyNotesImg}
+                  alt={isTrashRoute ? "Empty trash illustration" : "Empty notes illustration"}
+                  className="h-full w-full object-contain select-none"
+                  draggable={false}
+                />
+              </div>
+              <div className="max-w-[240px]">
+                <p className="text-sm font-semibold text-[var(--text-strong)]">
+                  {isTrashRoute
+                    ? "Trash is empty"
+                    : isFavoritesRoute
+                      ? "No favorites yet"
+                      : isArchiveRoute
+                        ? "Archive is empty"
+                        : "No notes yet"}
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--muted-text)]">
+                  {isTrashRoute
+                    ? "Deleted notes and notebooks will appear here."
+                    : isFavoritesRoute
+                      ? "Star a note to keep it here."
+                      : isArchiveRoute
+                        ? "Archive a note to keep it out of your main workspace."
+                        : "No notes match this view yet. Create one to start filling the workspace."}
+                </p>
+              </div>
             </motion.div>
           ) : (
             <div key={`${location.pathname}-${sortOrder}`} className="flex flex-col gap-3">

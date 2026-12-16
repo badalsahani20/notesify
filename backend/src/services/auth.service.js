@@ -2,6 +2,7 @@ import User from "../models/user.model.js";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import { createWelcomeNote } from "./notes.service.js";
+import { createWelcomeTodo } from "./todo.service.js";
 import { sendVerificationEmail, sendWelcomeEmail } from "./mail.service.js";
 
 const hashRefreshToken = (token) =>
@@ -77,6 +78,9 @@ export const verifyUserEmail = async (token) => {
   await user.save();
 
   await createWelcomeNote(user._id);
+  await createWelcomeTodo(user._id).catch((err) =>
+    console.error("Welcome todo failed:", err),
+  );
 
   sendWelcomeEmail(user.email, user.name).catch((err) =>
     console.error("Welcome email failed:", err),
@@ -132,6 +136,9 @@ export const verifyUserOtp = async (email, otp) => {
   await user.save();
 
   await createWelcomeNote(user._id);
+  await createWelcomeTodo(user._id).catch((err) =>
+    console.error("Welcome todo failed:", err),
+  );
 
   sendWelcomeEmail(user.email, user.name).catch((err) =>
     console.error("Welcome email failed:", err)
@@ -340,8 +347,11 @@ export const findOrCreateGoogleUser = async (profile) => {
       isVerified: true,
     });
 
-    //Add welcome note
+    //Add welcome note & default todo
     await createWelcomeNote(user._id);
+    await createWelcomeTodo(user._id).catch((err) =>
+      console.error("Welcome todo failed (Google):", err),
+    );
 
     //Send welcome email
     sendWelcomeEmail(user.email, user.name).catch((err) =>

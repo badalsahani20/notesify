@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { Hash, Star } from "lucide-react";
+import { Hash, ListTodo, Star } from "lucide-react";
 import type { TagEntry } from "@/hooks/notes/useTagIndex";
 import {
   DropdownMenu,
@@ -44,6 +44,7 @@ export const NotesFilterBar = ({
   const navigate = useNavigate();
   const location = useLocation();
   const isFoldersRoute = location.pathname.startsWith("/folders");
+  const isTodosRoute = location.pathname.startsWith("/todos");
 
   return (
     <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar px-4 pb-2.5">
@@ -71,7 +72,7 @@ export const NotesFilterBar = ({
           navigate("/");
         }}
         className={chipClass(
-          !isFavoritesRoute && !isRecentView && !isTagsRoute && !folderId && !isFoldersRoute
+          !isFavoritesRoute && !isRecentView && !isTagsRoute && !folderId && !isFoldersRoute && !isTodosRoute
         )}
       >
         <span>All Notes</span>
@@ -85,7 +86,7 @@ export const NotesFilterBar = ({
           navigate("/");
         }}
         className={chipClass(
-          isRecentView && !isFavoritesRoute && !isTagsRoute && !folderId && !isFoldersRoute
+          isRecentView && !isFavoritesRoute && !isTagsRoute && !folderId && !isFoldersRoute && !isTodosRoute
         )}
       >
         <span>Recent</span>
@@ -149,6 +150,18 @@ export const NotesFilterBar = ({
         className={chipClass(isFoldersRoute)}
       >
         <span>Notebooks</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => {
+          onClearRecent();
+          navigate("/todos");
+        }}
+        className={chipClass(isTodosRoute)}
+      >
+        <ListTodo size={12} className="opacity-75" />
+        <span>Todos</span>
       </button>
     </div>
   );

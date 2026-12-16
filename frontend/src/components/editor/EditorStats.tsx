@@ -58,7 +58,7 @@ export const EditorStats = ({ editor, isSaving = false, variant = "full" }: Edit
   if (!renderStats && !renderSync) return null;
 
   return (
-    <div className="flex items-center gap-2 text-xs font-normal text-[var(--muted-text)] tracking-wide select-none">
+    <div className="flex items-center gap-2 shrink-0 whitespace-nowrap text-xs font-normal text-[var(--muted-text)] tracking-wide select-none">
       {renderStats && (
         <>
           {variant === "stats-only" && (

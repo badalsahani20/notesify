@@ -72,34 +72,18 @@ const SECTIONS: Section[] = [
 ];
 
 const Key = ({ children }: { children: React.ReactNode }) => (
-  <kbd
-    style={{
-      display: "inline-flex",
-      alignItems: "center",
-      justifyContent: "center",
-      padding: "0.15rem 0.45rem",
-      borderRadius: "0.35rem",
-      background: "rgba(255,255,255,0.06)",
-      border: "1px solid rgba(255,255,255,0.1)",
-      fontSize: "0.72rem",
-      fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
-      color: "#d4d4d8",
-      lineHeight: 1.4,
-      whiteSpace: "nowrap",
-      userSelect: "none",
-    }}
-  >
+  <kbd className="inline-flex items-center justify-center rounded-[0.35rem] border border-[var(--divider)] bg-[var(--surface-muted)] px-1.5 py-0.5 font-mono text-[0.72rem] leading-[1.4] text-[var(--text-main)] whitespace-nowrap select-none">
     {children}
   </kbd>
 );
 
 const Combo = ({ keys }: { keys: string[] }) => (
-  <span style={{ display: "inline-flex", alignItems: "center", gap: "3px" }}>
+  <span className="inline-flex items-center gap-[3px]">
     {keys.map((k, i) => (
       <React.Fragment key={i}>
         <Key>{k}</Key>
         {i < keys.length - 1 && (
-          <span style={{ color: "#52525b", fontSize: "0.7rem", margin: "0 1px" }}>+</span>
+          <span className="text-[var(--muted-text)] opacity-60 text-[0.7rem] mx-px">+</span>
         )}
       </React.Fragment>
     ))}
@@ -108,68 +92,43 @@ const Combo = ({ keys }: { keys: string[] }) => (
 
 export const ShortcutsTab = () => (
   <div>
-    <div style={{ marginBottom: "1.5rem" }}>
-      <h2 style={{ fontSize: "1rem", fontWeight: 600, color: "#f4f4f5", marginBottom: "0.25rem" }}>
+    <div className="mb-6">
+      <h2 className="text-base font-semibold text-[var(--text-strong)] mb-1">
         Keyboard Shortcuts
       </h2>
-      <p style={{ fontSize: "0.8rem", color: "#71717a" }}>
+      <p className="text-[0.8rem] text-[var(--muted-text)]">
         All shortcuts available in the note editor. Press{" "}
         <Key>{MOD}</Key>{" "}
-        <span style={{ color: "#52525b", fontSize: "0.7rem" }}>+</span>{" "}
+        <span className="text-[var(--muted-text)] opacity-60 text-[0.7rem]">+</span>{" "}
         <Key>/</Key>{" "}
         to open this reference anytime while editing.
       </p>
     </div>
 
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-        gap: "1.25rem",
-      }}
-    >
+    <div className="grid gap-5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}>
       {SECTIONS.map((section) => (
         <div
           key={section.title}
-          style={{
-            borderRadius: "0.75rem",
-            border: "1px solid rgba(255,255,255,0.06)",
-            background: "rgba(255,255,255,0.02)",
-            padding: "1rem",
-          }}
+          className="rounded-xl border border-[var(--divider)] bg-[var(--card)] p-4"
         >
-          <h3
-            style={{
-              fontSize: "0.7rem",
-              fontWeight: 600,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              color: "#6366f1",
-              marginBottom: "0.75rem",
-            }}
-          >
+          <h3 className="text-[0.7rem] font-semibold tracking-[0.08em] uppercase text-[var(--accent-strong)] mb-3">
             {section.title}
           </h3>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.55rem" }}>
+          <div className="flex flex-col gap-[0.55rem]">
             {section.rows.map((row) => (
               <div
                 key={row.label}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "0.5rem",
-                }}
+                className="flex items-center justify-between gap-2"
               >
-                <span style={{ fontSize: "0.8rem", color: "#a1a1aa", flexShrink: 0 }}>
+                <span className="text-[0.8rem] text-[var(--text-main)] shrink-0">
                   {row.label}
                 </span>
-                <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", justifyContent: "flex-end" }}>
+                <div className="flex items-center gap-1.5 flex-wrap justify-end">
                   {row.keys.map((combo, ci) => (
                     <React.Fragment key={ci}>
                       {ci > 0 && (
-                        <span style={{ fontSize: "0.68rem", color: "#52525b" }}>or</span>
+                        <span className="text-[0.68rem] text-[var(--muted-text)] opacity-60">or</span>
                       )}
                       <Combo keys={combo} />
                     </React.Fragment>
