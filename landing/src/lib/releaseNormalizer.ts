@@ -132,6 +132,66 @@ export function normalizeGitHubRelease(raw: any): NormalizedRelease {
 // Built-in fallback snapshot if offline or GitHub API is unavailable
 export const FALLBACK_RELEASES: NormalizedRelease[] = [
   {
+    id: 395100000,
+    version: 'v1.5.1',
+    tagName: 'v1.5.1',
+    name: 'Notesify v1.5.1 — Android Selection Toolbar Fix & Offline Reliability',
+    publishedAt: '2026-12-18T00:00:00Z',
+    publishedDateFormatted: 'Dec 18, 2026',
+    htmlUrl: 'https://github.com/badalsahani20/notesify/releases/tag/v1.5.1',
+    body: `## Notesify v1.5.1
+
+Version 1.5.1 polishes mobile editing and offline reliability: Android's native text-selection toolbar no longer overlaps the TipTap bubble menu, offline sessions stay quiet and recover on reconnect, and dictionary lookups work under the packaged CSP.
+
+### Mobile Editor
+- **Android Selection Toolbar Fix** — Added a custom Capacitor WebView that empties Android's native selection ActionMode only while a ProseMirror editor selection is active, leaving selection handles, other inputs, and desktop/web selection untouched.
+- **Custom Bubble Menu Only** — Editor selections now show only the TipTap bubble menu, with no duplicate native Copy/Share/Select-all pill.
+
+### Offline & Reliability
+- **Offline Session Handling** — Session refresh now rejects immediately while offline instead of firing network requests, suppresses offline network error toasts, keeps the cached profile usable, and resumes normal refresh on reconnect.
+- **Dictionary CSP Fix** — Allowed freedictionaryapi.com in the app's Content-Security-Policy so word lookup works in packaged builds.
+
+### Release Metadata
+- Bumped Android versionCode to 8 and versionName to 1.5.1 for clean in-place updates.`,
+    highlights: [
+      {
+        title: 'Android Selection Toolbar Fix',
+        tag: 'Mobile UX',
+        description: 'Android no longer shows its native Copy/Share/Select-all pill over the TipTap editor bubble menu while selection handles keep working.',
+      },
+      {
+        title: 'Offline Session Handling',
+        tag: 'Reliability',
+        description: 'Offline session refresh skips network calls, suppresses error toasts, keeps the cached profile, and resumes normally on reconnect.',
+      },
+      {
+        title: 'Dictionary CSP Fix',
+        tag: 'Editor UX',
+        description: 'Word definitions and translations now load from freedictionaryapi.com in packaged builds.',
+      },
+    ],
+    technicalNotes: [
+      'Android: Added NotesifyWebView extending CapacitorWebView, an app-level capacitor_bridge_layout_main.xml override, and a NotesifySelectionGuard JS bridge scoped to ProseMirror selections.',
+      'Auth: requestSessionRefresh rejects with a marked offline error when offline; API interceptors and SessionProvider skip refresh until connectivity returns.',
+      'Security: Added https://freedictionaryapi.com to Vite connect-src CSP.',
+      'Release: Android versionCode 8 / versionName 1.5.1; desktop packages bumped to 1.5.1.',
+    ],
+    assets: [
+      {
+        name: 'Notesify.Setup.1.5.1.exe',
+        size: 138400000,
+        sizeFormatted: '~132 MB',
+        downloadUrl: 'https://github.com/badalsahani20/notesify/releases/download/v1.5.1/Notesify.Setup.1.5.1.exe',
+      },
+      {
+        name: 'Notesify-1.5.1.apk',
+        size: 15600000,
+        sizeFormatted: '~15 MB',
+        downloadUrl: 'https://github.com/badalsahani20/notesify/releases/download/v1.5.1/Notesify-1.5.1.apk',
+      },
+    ],
+  },
+  {
     id: 395000000,
     version: 'v1.5.0',
     tagName: 'v1.5.0',

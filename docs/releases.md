@@ -4,6 +4,16 @@ Detailed release history for Notesify. For the product overview, see the [README
 
 ---
 
+## What's New in v1.5.1
+
+### Mobile Editor & Offline Reliability
+- **Android Native Selection Toolbar Suppression**: Added a custom `NotesifyWebView` (with an app-level `capacitor_bridge_layout_main.xml` override) that wraps Android's selection `ActionMode` callback and empties its menu while a ProseMirror editor selection is active. A `NotesifySelectionGuard` JS bridge (`androidSelectionGuard.ts`) enables it only for editor selections, so the TipTap bubble menu is the sole selection toolbar while selection handles, non-editor inputs, and desktop/web behavior stay unchanged. Also set `-webkit-touch-callout: none` on `.ProseMirror`.
+- **Offline Session Refresh**: `requestSessionRefresh` now rejects immediately with a marked offline error when the browser is offline, the API interceptors skip refresh and suppress the resulting network toast, and `SessionProvider` serves the cached profile offline and resumes normal refresh on reconnect without changing online auth flow.
+- **Dictionary CSP Fix**: Added `https://freedictionaryapi.com` to the Vite `connect-src` Content-Security-Policy so packaged builds can fetch word definitions.
+- **Release Metadata**: Bumped Android `versionCode` from `7` to `8` and `versionName` to `1.5.1`, and synced package/desktop versions to `1.5.1`.
+
+---
+
 ## What's New in v1.5.0
 
 ### Shared Workspace, Todos & Editor UX

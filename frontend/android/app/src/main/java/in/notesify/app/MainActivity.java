@@ -41,6 +41,7 @@ public class MainActivity extends BridgeActivity {
         preventDoubleKeyboardInsets();
         enableHighRefreshRate();
         registerFileBridge();
+        registerSelectionBridge();
         handleIncomingFileIntent(getIntent());
     }
 
@@ -100,6 +101,20 @@ public class MainActivity extends BridgeActivity {
                 params.preferredDisplayModeId = maxMode.getModeId();
                 window.setAttributes(params);
             }
+        }
+    }
+
+    private void registerSelectionBridge() {
+        if (this.bridge == null || this.bridge.getWebView() == null) return;
+
+        if (this.bridge.getWebView() instanceof NotesifyWebView) {
+            final NotesifyWebView webView = (NotesifyWebView) this.bridge.getWebView();
+            webView.addJavascriptInterface(new Object() {
+                @JavascriptInterface
+                public void setEditorSelectionActive(boolean active) {
+                    webView.setSuppressEditorSelectionMenu(active);
+                }
+            }, "NotesifySelectionGuard");
         }
     }
 

@@ -31,33 +31,49 @@ const api = axios.create({
 let refreshPromise: Promise<string> | null = null;
 const SESSION_REFRESH_TIMEOUT_MS = 5000;
 
-export const requestSessionRefresh = async () => {
+const createOfflineError = () => {
+  const error = new Error("You're offline. Session refresh will retry when you reconnect.") as Error & {
+    isOffline?: boolean;
+  };
+  error.isOffline = true;
+  return error;
+};
+
+export const requestSessionRefresh = async (): Promise<string> => {
+  // Never hit the network for session tokens while offline.
+  if (!isOnline()) {
+    throw createOfflineError();
+  }
+
   if (!refreshPromise) {
     refreshPromise = (async () => {
-      const config: any = { withCredentials: true, headers: {} };
-      const storedRefreshToken = await getStoredRefreshToken();
-      if (storedRefreshToken) {
-        config.headers["X-Refresh-Token"] = storedRefreshToken;
-      }
+      try {
+        const storedRefreshToken = await getStoredRefreshToken();
+        if (!isOnline()) {
+          throw createOfflineError();
+        }
 
-      return axios
-        .post(
+        const config: any = { withCredentials: true, headers: {} };
+        if (storedRefreshToken) {
+          config.headers["X-Refresh-Token"] = storedRefreshToken;
+        }
+
+        const res = await axios.post(
           `${API_BASE_URL}/users/refresh`,
           {},
           { ...config, timeout: SESSION_REFRESH_TIMEOUT_MS }
-        )
-        .then(async (res) => {
-          const { user, accessToken, refreshToken } = res.data;
-          // If a new refresh token is issued and we're on desktop/mobile, save it securely
-          if (refreshToken) {
-            await setStoredRefreshToken(refreshToken);
-          }
-          useAuthStore.getState().setAuth(user, accessToken);
-          return accessToken;
-        })
-        .finally(() => {
-          refreshPromise = null;
-        });
+        );
+
+        const { user, accessToken, refreshToken } = res.data;
+        // If a new refresh token is issued and we're on desktop/mobile, save it securely
+        if (refreshToken) {
+          await setStoredRefreshToken(refreshToken);
+        }
+        useAuthStore.getState().setAuth(user, accessToken);
+        return accessToken;
+      } finally {
+        refreshPromise = null;
+      }
     })();
   }
 
@@ -135,6 +151,10 @@ api.interceptors.request.use(async (config) => {
   let token = useAuthStore.getState().accessToken;
 
   if (!token && !isAuthRoute(config.url)) {
+    if (!isOnline()) {
+      throw createOfflineError();
+    }
+
     try {
       token = await requestSessionRefresh();
     } catch (refreshErr) {
@@ -192,6 +212,11 @@ api.interceptors.response.use(
     }
     // Handle global network/connection errors
     if (!error.response) {
+      // Session refresh was intentionally skipped because we're offline.
+      if ((error as { isOffline?: boolean }).isOffline) {
+        return Promise.reject(error);
+      }
+
       // 1. Client can't reach the Server (Offline, DNS failure, local firewall, server down)
       const isOffline = !isOnline();
       const message = isOffline 

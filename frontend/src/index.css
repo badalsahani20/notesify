@@ -1399,6 +1399,7 @@ html.is-capacitor.keyboard-transitioning .lmi-border {
   line-height: var(--editor-line-height, 2.02);
   letter-spacing: 0.002em;
   caret-color: var(--accent-strong);
+  -webkit-touch-callout: none;
 }
 
 .ProseMirror.is-editor-empty p.is-empty::before {

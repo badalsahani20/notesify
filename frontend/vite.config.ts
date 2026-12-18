@@ -28,7 +28,7 @@ const cspPlugin = (env: Record<string, string>): Plugin => ({
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com file:",
       "img-src 'self' data: blob: https: file:",
       "font-src 'self' data: https://fonts.gstatic.com file:",
-      `connect-src 'self' ${[...origins].join(' ')} https://fonts.googleapis.com https://fonts.gstatic.com https://api.cloudinary.com https://api.github.com`,
+      `connect-src 'self' ${[...origins].join(' ')} https://fonts.googleapis.com https://fonts.gstatic.com https://api.cloudinary.com https://api.github.com https://freedictionaryapi.com`,
       "media-src 'self' blob: https: file:",
       "frame-src 'self' blob: https: file:",
       "worker-src 'self' blob:",

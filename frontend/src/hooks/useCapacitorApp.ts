@@ -12,6 +12,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { toast } from "sonner";
 import { triggerSelectionHaptic } from "@/utils/haptics";
 import { useCreateNoteMutation } from "@/hooks/notes/useNotesMutations";
+import { installAndroidEditorSelectionGuard } from "@/lib/androidSelectionGuard";
 
 const KEYBOARD_OFFSET_EVENT = "notesify:keyboard-offset";
 const KEYBOARD_ANIMATION_MS = 280;
@@ -93,6 +94,10 @@ export function useCapacitorApp() {
 
     document.documentElement.classList.add("is-capacitor");
 
+    // Hide Android's native text-selection toolbar only while a ProseMirror
+    // editor selection is active; the editor shows its own bubble menu.
+    const removeSelectionGuard = installAndroidEditorSelectionGuard();
+
     // Android dispatches this after a true long press has opened its context menu.
     // Keeping this global makes the feedback consistent for every long-press menu.
     const handleContextMenu = () => triggerSelectionHaptic();
@@ -137,6 +142,7 @@ export function useCapacitorApp() {
       .catch(() => {});
 
     return () => {
+      removeSelectionGuard();
       themeObserver.disconnect();
       document.removeEventListener("contextmenu", handleContextMenu);
     };
