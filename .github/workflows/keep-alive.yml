@@ -5,13 +5,23 @@ on:
     branches:
       - main
   schedule:
-    - cron: '*/14 * * * *' # Runs every 14 minutes
-  workflow_dispatch: # Allows manual trigger from GitHub UI
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
 
 jobs:
   ping-server:
     runs-on: ubuntu-latest
-    steps: 
+    steps:
       - name: Ping Keep-Alive Route
         run: |
-          curl -s -o /dev/null -w "%{http_code}" https://fullstack-notes-app-xluo.onrender.com/api/keep-alive
+          set -euo pipefail
+          for base in "https://api.notesify.in" "https://fullstack-notes-app-xluo.onrender.com"; do
+            body=$(curl -fsS --max-time 90 --retry 2 --retry-delay 10 "$base/api/keep-alive" || true)
+            echo "$base -> $body"
+            if echo "$body" | grep -q '"alive"'; then
+              echo "Backend is awake."
+              exit 0
+            fi
+          done
+          echo "Keep-alive failed: backend did not respond with {\"status\":\"alive\"}" >&2
+          exit 1
