@@ -1,6 +1,7 @@
 import {
   PRIMARY_MODEL,
   DEFAULT_CHAT_MODEL,
+  DEFAULT_CHAT_MODEL_II,
   QUICK_MODEL,
   GROQ_CHEAP_MODEL,
   GROQ_STRONG_MODEL,
@@ -432,7 +433,6 @@ export const chatWithAi = async ({
   if (getOpenRouterApiKey()) {
     const openRouterFallbacks = [
       QUICK_MODEL,
-      COMPLEX_ANALYSIS_MODEL,
       PRIMARY_MODEL,
       DEFAULT_CHAT_MODEL,
     ].filter((m) => m && m !== activeModel);

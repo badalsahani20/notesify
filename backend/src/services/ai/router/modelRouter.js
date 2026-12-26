@@ -20,16 +20,22 @@ export const classifyChatIntent = (
       return DEFAULT_CHAT_MODEL || QUICK_MODEL;
     }
     console.log(
-      `⚡ [ModelRouter] Fast mode active: Routing to ${DEFAULT_CHAT_MODEL_II || DEFAULT_CHAT_MODEL || QUICK_MODEL} (Ling - minimal effort)`,
+      `⚡ [ModelRouter] Fast mode active: Routing to ${DEFAULT_CHAT_MODEL_II || DEFAULT_CHAT_MODEL || QUICK_MODEL} (Tencent - reasoning off)`,
     );
     return DEFAULT_CHAT_MODEL_II || DEFAULT_CHAT_MODEL || QUICK_MODEL;
   }
 
   if (modelTier === "thinking") {
+    if (hasAttachedImage) {
+      console.log(
+        `🧠 [ModelRouter] Thinking mode with image: Routing to ${DEFAULT_CHAT_MODEL} (GLM vision)`,
+      );
+      return DEFAULT_CHAT_MODEL || QUICK_MODEL;
+    }
     console.log(
-      `🧠 [ModelRouter] Thinking mode active: Routing to ${DEFAULT_CHAT_MODEL} (GLM - medium effort)`,
+      `🧠 [ModelRouter] Thinking mode active: Routing to ${DEFAULT_CHAT_MODEL_II || DEFAULT_CHAT_MODEL || QUICK_MODEL} (Tencent - reasoning high)`,
     );
-    return DEFAULT_CHAT_MODEL || QUICK_MODEL;
+    return DEFAULT_CHAT_MODEL_II || DEFAULT_CHAT_MODEL || QUICK_MODEL;
   }
 
   if (modelTier === "pro") {

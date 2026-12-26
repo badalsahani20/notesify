@@ -17,6 +17,7 @@ export const executeOpenRouter = async (
 
   const isGlm = modelId.toLowerCase().includes("glm");
   const isDeepseek = modelId.toLowerCase().includes("deepseek");
+  const isTencentBinaryReasoning = modelId === "tencent/hy4.1-flash";
 
   const bodyPayload = {
     model: modelId,
@@ -65,7 +66,22 @@ export const executeOpenRouter = async (
 
   const isReasoningMandatory = modelId === "z-ai/glm-5.3-flash";
 
-  if (includeReasoning === false || reasoningEffort === "none") {
+  if (isTencentBinaryReasoning) {
+    // Tencent Hy4.1 Flash only supports reasoning ON ("high") or OFF ("none").
+    const disableReasoning =
+      includeReasoning === false ||
+      reasoningEffort === "none" ||
+      reasoningEffort === "minimal" ||
+      reasoningEffort === "low";
+
+    if (disableReasoning) {
+      bodyPayload.include_reasoning = false;
+      bodyPayload.reasoning = { effort: "none" };
+    } else {
+      bodyPayload.include_reasoning = true;
+      bodyPayload.reasoning = { effort: "high" };
+    }
+  } else if (includeReasoning === false || reasoningEffort === "none") {
     if (isReasoningMandatory) {
       // Reasoning-mandatory endpoints reject effort: "none" with 400; clamp to minimal
       bodyPayload.include_reasoning = true;
