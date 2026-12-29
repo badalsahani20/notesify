@@ -132,6 +132,67 @@ export function normalizeGitHubRelease(raw: any): NormalizedRelease {
 // Built-in fallback snapshot if offline or GitHub API is unavailable
 export const FALLBACK_RELEASES: NormalizedRelease[] = [
   {
+    id: 396000000,
+    version: 'v1.5.2',
+    tagName: 'v1.5.2',
+    name: 'Notesify v1.5.2 - Cost-Efficient AI Routing, Chat Polish & Signing Setup',
+    publishedAt: '2026-12-29T00:00:00Z',
+    publishedDateFormatted: 'Dec 29, 2026',
+    htmlUrl: 'https://github.com/badalsahani20/notesify/releases/tag/v1.5.2',
+    body: `## Notesify v1.5.2
+
+Version 1.5.2 focuses on cost-efficient AI routing, sharper chat UI, desktop title bar polish, and safer Android updates.
+
+### Iris & AI Routing
+- **Temporary Cost-Efficient Model Routing** - Direct, fast, thinking, and max routes temporarily use deepseek/deepseek-v4.1-flash-1214 with cheapest-first OpenRouter provider ordering while keeping existing fallbacks and vision routing intact.
+- **Title Generation** - Conversation titles are concise 3-word noun phrases, OpenRouter title token usage counts toward daily AI usage, and auto title generation stays on by default.
+
+### Chat UI & Desktop
+- **Iris Chat UI Polish** - Crisp single-card composer, warm parchment/terracotta light palette, theme-aware secondary controls and muted status cues, aligned message rail and sidebar rhythm.
+- **Desktop Title Bar Theme Sync** - Window controls switch between dark ink in light theme and white in dark theme.
+
+### Android
+- **Release Signing Setup** - Release signing details now live in frontend/android/keystore.properties and are documented in frontend/android/ANDROID_SIGNING.md so updates install in place over the same signed app.
+- **Release Metadata** - Bumped Android versionCode to 9 and versionName to 1.5.2, and synced desktop/package versions to 1.5.2.`,
+    highlights: [
+      {
+        title: 'Cost-Efficient AI Routing',
+        tag: 'Iris',
+        description: 'All chat routes temporarily use DeepSeek V4.1 Flash with cheapest-first OpenRouter provider ordering while vision and fallback routing stay intact.',
+      },
+      {
+        title: 'Iris Chat Polish',
+        tag: 'Design',
+        description: 'A crisp single composer card, warm parchment palette, muted status cues, and aligned message rail and sidebar rhythm.',
+      },
+      {
+        title: 'Safer Android Updates',
+        tag: 'Android',
+        description: 'Release signing is centralized in keystore.properties with documented fingerprints so future APKs install over existing ones without conflicts.',
+      },
+    ],
+    technicalNotes: [
+      'AI: Added tempModelOverrides.js as an editable routing layer; setting a route to null restores existing routing.',
+      'Titles: OpenRouter title generation now records token usage against daily AI limits.',
+      'Desktop: Added set-titlebar-theme IPC and overlay color switching for light and dark themes.',
+      'Release: Android versionCode 9 / versionName 1.5.2; desktop packages bumped to 1.5.2.',
+    ],
+    assets: [
+      {
+        name: 'Notesify.Setup.1.5.2.exe',
+        size: 138400000,
+        sizeFormatted: '~132 MB',
+        downloadUrl: 'https://github.com/badalsahani20/notesify/releases/download/v1.5.2/Notesify.Setup.1.5.2.exe',
+      },
+      {
+        name: 'Notesify-1.5.2.apk',
+        size: 15600000,
+        sizeFormatted: '~15 MB',
+        downloadUrl: 'https://github.com/badalsahani20/notesify/releases/download/v1.5.2/Notesify-1.5.2.apk',
+      },
+    ],
+  },
+  {
     id: 395100000,
     version: 'v1.5.1',
     tagName: 'v1.5.1',

@@ -4,6 +4,19 @@ Detailed release history for Notesify. For the product overview, see the [README
 
 ---
 
+## What's New in v1.5.2
+
+### Iris, AI Routing & Desktop Polish
+- **Temporary Cost-Efficient Model Routing**: Added an editable `tempModelOverrides.js` layer that temporarily routes `direct`, `fast`, `thinking`, and `max` to `deepseek/deepseek-v4.1-flash-1214` with cheapest-first OpenRouter provider ordering. Existing fallbacks remain underneath, image/vision requests keep their existing routing, and setting a route to `null` restores prior routing.
+- **Title Generation**: Conversation titles are now concise 3-word noun phrases (up to 4 words only when needed) without filler lead-in verbs. OpenRouter title-generation tokens are counted toward daily AI usage, and auto title generation stays enabled by default.
+- **Iris Chat UI Polish**: Refined the chat composer into a single crisp card with the warm parchment/terracotta light palette, theme-aware secondary controls and muted status cues, aligned message rail and sidebar rhythm, and neutral non-link labels. Status emoji (✅/❌) in Iris prose render as muted inline cues outside code blocks.
+- **Desktop Title Bar Theme Sync**: Desktop window controls now switch between dark ink in light theme and white in dark theme, matching the active app theme.
+- **Android Release Signing Setup**: Moved release signing details into `frontend/android/keystore.properties` and documented the keystore, alias, passwords, and certificate fingerprints in `frontend/android/ANDROID_SIGNING.md` so future updates are signed with the same key for in-place installs.
+- **AI & Auth Service Refactor**: Split the monolithic AI and auth controllers into dedicated service modules while preserving existing routes, response shapes, compatibility exports, and behavior.
+- **Release Metadata**: Bumped Android `versionCode` from `8` to `9` and `versionName` to `1.5.2`, and synced desktop/package versions to `1.5.2`.
+
+---
+
 ## What's New in v1.5.1
 
 ### Mobile Editor & Offline Reliability
