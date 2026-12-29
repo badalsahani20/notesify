@@ -4,12 +4,28 @@ import {
   QUICK_MODEL,
   DEFAULT_CHAT_MODEL_II,
 } from "../config/aiModels.js";
+import {
+  getTemporaryRouteModel,
+  resolveChatRoute,
+} from "../config/tempModelOverrides.js";
 
 export const classifyChatIntent = (
   imageBase64 = null,
   modelTier = null,
 ) => {
   const hasAttachedImage = !!imageBase64;
+
+  // Temporary cheap-model overrides stay above the existing routing and do not
+  // replace the vision route for attached images.
+  if (!hasAttachedImage) {
+    const temporaryModel = getTemporaryRouteModel(modelTier);
+    if (temporaryModel) {
+      console.log(
+        `🧪 [ModelRouter] Temp ${resolveChatRoute(modelTier)} route override: Routing to ${temporaryModel}`,
+      );
+      return temporaryModel;
+    }
+  }
 
   // Explicit Model Tier Overrides
   if (modelTier === "fast") {

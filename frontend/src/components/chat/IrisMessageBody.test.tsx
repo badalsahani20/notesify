@@ -52,6 +52,33 @@ describe("IrisMessageBody semantic data-tone tags", () => {
     expect(html).not.toContain("<script");
   });
 
+  it("replaces bright status emoji with a muted icon hook while streaming and completed", () => {
+    for (const isStreaming of [true, false]) {
+      const html = renderToStaticMarkup(
+        <IrisMessageBody
+          segments={[{ kind: "text", content: "✅ Binary search handles overflow." }]}
+          isStreaming={isStreaming}
+        />,
+      );
+
+      expect(html).not.toContain("✅");
+      expect(html).toContain("iris-status-icon");
+      expect(html).toContain('aria-label="Done"');
+    }
+  });
+
+  it("does not turn blue-ish concept labels into link-blue text in the light theme", () => {
+    const html = renderToStaticMarkup(
+      <IrisMessageBody
+        segments={[{ kind: "text", content: '<span data-tone="sky">Key Insight</span>' }]}
+        isStreaming={false}
+      />,
+    );
+
+    expect(html).toContain('data-tone="sky"');
+    expect(html).not.toContain("text-sky-700");
+  });
+
   it("renders important and critical highlighters both while streaming and when completed", () => {
     const content =
       'Follow <mark data-tone="important">this rule</mark> to avoid <mark data-tone="critical">data loss</mark>.';

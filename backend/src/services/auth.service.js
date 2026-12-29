@@ -5,7 +5,7 @@ import { createWelcomeNote } from "./notes.service.js";
 import { createWelcomeTodo } from "./todo.service.js";
 import { sendVerificationEmail, sendWelcomeEmail } from "./mail.service.js";
 
-const hashRefreshToken = (token) =>
+export const hashRefreshToken = (token) =>
   crypto.createHash("sha256").update(token).digest("hex");
 
 export const registerUser = async (userData) => {
@@ -324,6 +324,27 @@ export const getUserById = async (userId) => {
 
 export const fetchAllUsers = async () => {
   return User.find().select("-password");
+};
+
+export const fetchShowcaseUsers = async () => {
+  // Get the 5 most-recently joined users that have a real avatar first,
+  // then fall back to any recent users to fill up to 5 total.
+  const withAvatar = await User.find({ avatar: { $exists: true, $ne: "" } })
+    .select("name avatar provider createdAt")
+    .sort({ createdAt: -1 })
+    .limit(5);
+
+  if (withAvatar.length >= 5) {
+    return withAvatar;
+  }
+
+  const withAvatarIds = withAvatar.map((user) => user._id);
+  const rest = await User.find({ _id: { $nin: withAvatarIds } })
+    .select("name avatar provider createdAt")
+    .sort({ createdAt: -1 })
+    .limit(5 - withAvatar.length);
+
+  return [...withAvatar, ...rest];
 };
 
 export const findOrCreateGoogleUser = async (profile) => {

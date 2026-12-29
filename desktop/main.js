@@ -101,6 +101,32 @@ const THIN_SCROLLBAR_CSS = `
   ::-webkit-scrollbar-corner { background: transparent !important; }
 `;
 
+const TITLE_BAR_HEIGHT = 35;
+const TITLE_BAR_OVERLAY = {
+  light: {
+    color: '#00000000',
+    symbolColor: '#1F1C17',
+    height: TITLE_BAR_HEIGHT,
+  },
+  dark: {
+    color: '#00000000',
+    symbolColor: '#FFFFFF',
+    height: TITLE_BAR_HEIGHT,
+  },
+};
+
+function applyTitleBarTheme(theme) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (typeof mainWindow.setTitleBarOverlay !== 'function') return;
+
+  const palette = theme === 'light' ? TITLE_BAR_OVERLAY.light : TITLE_BAR_OVERLAY.dark;
+  try {
+    mainWindow.setTitleBarOverlay(palette);
+  } catch (err) {
+    console.warn('[TitleBar] Failed to update window control colors:', err?.message || err);
+  }
+}
+
 function createWindow() {
   const { width, height } = screen.getPrimaryDisplay().workAreaSize;
 
@@ -119,9 +145,9 @@ function createWindow() {
     autoHideMenuBar: true,
     titleBarStyle: 'hidden',
     titleBarOverlay: {
-      color: '#00000000',
-      symbolColor: '#ffffff',
-      height: 35
+      color: TITLE_BAR_OVERLAY.dark.color,
+      symbolColor: TITLE_BAR_OVERLAY.dark.symbolColor,
+      height: TITLE_BAR_HEIGHT,
     },
   });
 
@@ -212,6 +238,11 @@ function setupIpcHandlers() {
 
   ipcMain.handle('get-app-version', async () => {
     return app.getVersion();
+  });
+
+  ipcMain.on('set-titlebar-theme', (event, theme) => {
+    if (!mainWindow || event.sender !== mainWindow.webContents) return;
+    applyTitleBarTheme(theme === 'light' ? 'light' : 'dark');
   });
 
   ipcMain.handle('save-export-file', async (event, { filename, data, encoding = 'utf8' }) => {

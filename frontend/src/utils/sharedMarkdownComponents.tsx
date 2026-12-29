@@ -1,4 +1,5 @@
 import { useContext } from "react";
+import { Check, X } from "lucide-react";
 import MarkdownCodeBlock from "@/components/chat/MarkdownCodeBlock";
 import MarkdownWritingBlock from "@/components/chat/MarkdownWritingBlock";
 import { Source, SourceTrigger, SourceContent } from "@/components/ui/source";
@@ -9,10 +10,11 @@ const TONE_TEXT_CLASS: Record<string, string> = {
   yellow: "text-amber-700 dark:text-amber-300",
   emerald: "text-emerald-700 dark:text-emerald-300",
   green: "text-emerald-700 dark:text-emerald-300",
-  sky: "text-sky-700 dark:text-sky-300",
-  blue: "text-sky-700 dark:text-sky-300",
-  violet: "text-violet-700 dark:text-violet-300",
-  purple: "text-violet-700 dark:text-violet-300",
+  // Labels must not read as links in the light theme: reserve blue for real links.
+  sky: "text-[#6C6455] dark:text-sky-300",
+  blue: "text-[#6C6455] dark:text-sky-300",
+  violet: "text-[#8A5A14] dark:text-violet-300",
+  purple: "text-[#8A5A14] dark:text-violet-300",
   rose: "text-rose-700 dark:text-rose-300",
   red: "text-rose-700 dark:text-rose-300",
   neutral: "text-stone-700 dark:text-stone-300",
@@ -27,10 +29,10 @@ const TONE_MARK_CLASS: Record<string, string> = {
   yellow: "bg-amber-500/15 text-amber-800 dark:text-amber-200 px-1 py-0.5 rounded",
   emerald: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 px-1 py-0.5 rounded",
   green: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 px-1 py-0.5 rounded",
-  sky: "bg-sky-500/15 text-sky-800 dark:text-sky-200 px-1 py-0.5 rounded",
-  blue: "bg-sky-500/15 text-sky-800 dark:text-sky-200 px-1 py-0.5 rounded",
-  violet: "bg-violet-500/15 text-violet-800 dark:text-violet-200 px-1 py-0.5 rounded",
-  purple: "bg-violet-500/15 text-violet-800 dark:text-violet-200 px-1 py-0.5 rounded",
+  sky: "bg-[#2F6A70]/14 text-[#245357] dark:bg-sky-500/15 dark:text-sky-200 px-1 py-0.5 rounded",
+  blue: "bg-[#2F6A70]/14 text-[#245357] dark:bg-sky-500/15 dark:text-sky-200 px-1 py-0.5 rounded",
+  violet: "bg-[#8A5A14]/14 text-[#6B4510] dark:bg-violet-500/15 dark:text-violet-200 px-1 py-0.5 rounded",
+  purple: "bg-[#8A5A14]/14 text-[#6B4510] dark:bg-violet-500/15 dark:text-violet-200 px-1 py-0.5 rounded",
   rose: "bg-rose-500/15 text-rose-800 dark:text-rose-200 px-1 py-0.5 rounded",
   red: "bg-rose-500/15 text-rose-800 dark:text-rose-200 px-1 py-0.5 rounded",
   neutral: "bg-stone-500/15 text-stone-800 dark:bg-stone-400/15 dark:text-stone-200 px-1 py-0.5 rounded",
@@ -111,8 +113,27 @@ export const sharedMarkdownComponents = (isStreaming = false) => ({
     return <>{children}</>;
   },
   a: MarkdownLink,
-  span({ children, className, ...props }: any) {
+  span({ children, className, node: _node, ...props }: any) {
     const tone = String(props["data-tone"] || props["data-color"] || "").toLowerCase();
+    if (tone === "done" || tone === "miss") {
+      const { "data-tone": _tone, "data-color": _color, ...rest } = props;
+      const isDone = tone === "done";
+      return (
+        <span
+          className={`iris-status-icon ${isDone ? "iris-status-icon-done" : "iris-status-icon-miss"} ${className || ""}`.trim()}
+          role="img"
+          aria-label={isDone ? "Done" : "Not done"}
+          title={isDone ? "Done" : "Not done"}
+          {...rest}
+        >
+          {isDone ? (
+            <Check size={14} strokeWidth={2.5} aria-hidden="true" />
+          ) : (
+            <X size={14} strokeWidth={2.5} aria-hidden="true" />
+          )}
+        </span>
+      );
+    }
     const toneClass = TONE_TEXT_CLASS[tone];
     return (
       <span className={toneClass ? `${toneClass} ${className || ""}`.trim() : className} {...props}>

@@ -379,6 +379,7 @@ const GlobalChatPage = () => {
               fullWidthAssistant={!!activeArtifact}
               hasActivePrompt={hasActivePrompt}
               onRegenerate={handleRegenerate}
+              sessionId={activeSessionId || sessionId || null}
             />
 
             {/* Active interactive prompt (Claude-style docked dialog above input box) */}

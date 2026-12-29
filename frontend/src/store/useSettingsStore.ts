@@ -39,6 +39,7 @@ interface SettingsState {
   spellCheck: SpellCheck;
   showWordCount: boolean;
   autoSaveIndicator: boolean;
+  autoTitleGeneration: boolean;
   focusModeDefault: boolean;
   lineSpacing: LineSpacing;
 
@@ -50,6 +51,7 @@ interface SettingsState {
   setSpellCheck: (val: boolean) => void;
   setShowWordCount: (val: boolean) => void;
   setAutoSaveIndicator: (val: boolean) => void;
+  setAutoTitleGeneration: (val: boolean) => void;
   setFocusModeDefault: (val: boolean) => void;
   setLineSpacing: (val: LineSpacing) => void;
 }
@@ -65,6 +67,7 @@ export const useSettingsStore = create<SettingsState>()(
       spellCheck: true,
       showWordCount: true,
       autoSaveIndicator: true,
+      autoTitleGeneration: true,
       focusModeDefault: false,
       lineSpacing: "normal",
 
@@ -75,6 +78,7 @@ export const useSettingsStore = create<SettingsState>()(
       setSpellCheck: (spellCheck) => set({ spellCheck }),
       setShowWordCount: (showWordCount) => set({ showWordCount }),
       setAutoSaveIndicator: (autoSaveIndicator) => set({ autoSaveIndicator }),
+      setAutoTitleGeneration: (autoTitleGeneration) => set({ autoTitleGeneration }),
       setFocusModeDefault: (focusModeDefault) => set({ focusModeDefault }),
       setLineSpacing: (lineSpacing) => set({ lineSpacing }),
     }),

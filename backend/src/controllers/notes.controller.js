@@ -19,7 +19,7 @@ export const generateNoteTitleController = catchAsync(async (req, res) => {
   }
 
   // Pure function call: Input content -> Output title
-  const title = await generateTitleFromText(plainText);
+  const title = await generateTitleFromText(plainText, { userId: req.user._id });
   const normalizedTitle = title?.trim() || "Untitled Note";
 
   return res.status(200).json({ title: normalizedTitle });

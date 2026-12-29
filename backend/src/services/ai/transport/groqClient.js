@@ -10,7 +10,8 @@ export const executeGroq = async (
   messages,
   stream = false,
   modelId = "openai/gpt-oss-120b",
-  tools = null
+  tools = null,
+  onUsage = null
 ) => {
   if (groqNativeClient?.chat?.completions) {
     try {
@@ -62,5 +63,15 @@ export const executeGroq = async (
     }
   }
 
-  return await executeOpenRouter(modelId, messages, stream, false, 5000, tools);
+  return await executeOpenRouter(
+    modelId,
+    messages,
+    stream,
+    false,
+    5000,
+    tools,
+    null,
+    undefined,
+    onUsage
+  );
 };

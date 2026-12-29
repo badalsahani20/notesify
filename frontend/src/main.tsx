@@ -10,6 +10,7 @@ import { SessionProvider } from "./providers/SessionProvider.tsx";
 import { db } from "./database/database";
 import { Capacitor } from "@capacitor/core";
 import { initializeConnectivity } from "./lib/connectivity";
+import { syncDesktopTitleBarTheme } from "./lib/desktop";
 
 // Start native connectivity detection before the auth bootstrap runs.
 void initializeConnectivity();
@@ -28,11 +29,9 @@ if (
 
 if (typeof window !== "undefined") {
   const savedTheme = localStorage.getItem("notesify_theme");
-  if (savedTheme === "light") {
-    document.documentElement.classList.remove("dark");
-  } else {
-    document.documentElement.classList.add("dark");
-  }
+  const initialTheme = savedTheme === "light" ? "light" : "dark";
+  document.documentElement.classList.toggle("dark", initialTheme === "dark");
+  syncDesktopTitleBarTheme(initialTheme);
 }
 
 if (typeof window !== "undefined" && Capacitor.isNativePlatform()) {

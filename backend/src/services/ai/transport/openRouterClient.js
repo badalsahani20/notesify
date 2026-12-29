@@ -1,4 +1,5 @@
 import { getOpenRouterApiKey } from "../config/aiModels.js";
+import { getOpenRouterProviderPreferences } from "../config/tempModelOverrides.js";
 
 export const executeOpenRouter = async (
   modelId,
@@ -8,7 +9,8 @@ export const executeOpenRouter = async (
   maxTokens = 5000,
   tools = null,
   maxToolCalls = null,
-  reasoningMaxTokens = 1500
+  reasoningMaxTokens = 1500,
+  onUsage = null
 ) => {
   const apiKey = getOpenRouterApiKey();
 
@@ -31,10 +33,11 @@ export const executeOpenRouter = async (
     bodyPayload.stream_options = { include_usage: true };
   }
 
-  if (isGlm) {
-    // Cheap-first GLM endpoints. These can take several seconds to first token,
-    // so the chat UI shows a delayed "taking longer than usual" hint instead of
-    // silently waiting.
+  const temporaryProviderPrefs = getOpenRouterProviderPreferences(modelId);
+
+  if (temporaryProviderPrefs) {
+    bodyPayload.provider = temporaryProviderPrefs;
+  } else if (isGlm) {
     bodyPayload.provider = {
       order: [
         "relace",
@@ -166,11 +169,24 @@ export const executeOpenRouter = async (
     );
   }
 
+  let usage = null;
   if (data?.usage) {
     const cachedTokens = data.usage.prompt_tokens_details?.cached_tokens ?? 0;
+    const promptTokens = data.usage.prompt_tokens || 0;
+    const completionTokens = data.usage.completion_tokens || 0;
+    usage = {
+      promptTokens,
+      completionTokens,
+      totalTokens: data.usage.total_tokens || promptTokens + completionTokens,
+      cachedTokens,
+    };
     console.log(
-      `📊 [OpenRouter Usage] Prompt tokens: ${data.usage.prompt_tokens} (Cached: ${cachedTokens}), Completion tokens: ${data.usage.completion_tokens}`
+      `📊 [OpenRouter Usage] Prompt tokens: ${promptTokens} (Cached: ${cachedTokens}), Completion tokens: ${completionTokens}`
     );
+  }
+
+  if (typeof onUsage === "function") {
+    onUsage({ model: modelId, provider: "openrouter", usage });
   }
 
   console.log(`✅ [OpenRouter] Successfully generated response via model: "${modelId}"`);

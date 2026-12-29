@@ -6,6 +6,7 @@ import { summarizeHistory } from "../../utils/summarizeHistory.js";
 import { formatStructuredNoteContext } from "./chatService.js";
 import { getChatTools } from "./tools/chatTools.js";
 import { DEFAULT_CHAT_MODEL, DEFAULT_CHAT_MODEL_II } from "./config/aiModels.js";
+import { getTemporaryRouteModel } from "./config/tempModelOverrides.js";
 
 // Every routed model exposes at least a 200k window; keep 200k as the safe
 // fallback for any model that is not in the registry yet.
@@ -18,6 +19,7 @@ const MODEL_CONTEXT_WINDOWS = {
   "z-ai/glm-5.3-flash": 1000000,
   "deepseek/deepseek-v4-flash-0731": 260000,
   "deepseek/deepseek-v4.1-flash": 260000,
+  "deepseek/deepseek-v4.1-flash-1214": 1048576,
 };
 
 // Reserve room for the static system prompt, tool schemas, the summary, note
@@ -317,8 +319,14 @@ export class ChatContextResolver {
 
     // The routed model fixes the physical window; the plan fixes the
     // per-request budget so one message cannot eat a user's whole daily quota.
+    const temporaryModel = imageBase64
+      ? null
+      : getTemporaryRouteModel(modelTier);
     const routedModelId =
-      modelTier === "fast" && !imageBase64 ? DEFAULT_CHAT_MODEL_II : DEFAULT_CHAT_MODEL;
+      temporaryModel ||
+      (modelTier === "fast" && !imageBase64
+        ? DEFAULT_CHAT_MODEL_II
+        : DEFAULT_CHAT_MODEL);
     const planTier = user?.plan?.tier || "free";
     const {
       highWatermark,

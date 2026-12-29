@@ -1,6 +1,7 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { executeGroq, executeOpenRouter, QUICK_MODEL, TITLE_GENERATION_MODEL } from "./ai.service.js";
 import { stripHtml } from "../utils/stripHtml.js";
+import { recordAiUsage } from "../utils/aiUsage.js";
 
 const getGenAI = () =>
   process.env.GEMINI_API_KEY
@@ -10,13 +11,54 @@ const getGenAI = () =>
 export const TITLE_MODEL =
   process.env.TITLE_MODEL || TITLE_GENERATION_MODEL || QUICK_MODEL || "openai/gpt-oss-20b";
 
+const estimateTokens = (text = "") => Math.ceil(String(text || "").length / 3.8);
+
+const formatTitlePrompt = (messages = []) =>
+  messages.map((message) => message?.content || "").join("\n");
+
+const createOpenRouterUsageCapture = (fallbackModel) => {
+  const capture = { model: fallbackModel, usage: null, used: false };
+  const onUsage = (payload) => {
+    capture.used = true;
+    if (payload?.model) capture.model = payload.model;
+    capture.usage = payload?.usage || null;
+  };
+  return { capture, onUsage };
+};
+
+const recordOpenRouterTitleUsage = ({
+  userId,
+  model,
+  usage,
+  promptText,
+  completionText,
+}) => {
+  if (!userId) return;
+
+  const promptTokens = usage?.promptTokens || estimateTokens(promptText);
+  const completionTokens = usage?.completionTokens || estimateTokens(completionText);
+  const totalTokens = usage?.totalTokens || promptTokens + completionTokens;
+  if (totalTokens <= 0) return;
+
+  void recordAiUsage(userId, {
+    model: model || TITLE_MODEL,
+    promptTokens,
+    completionTokens,
+    totalTokens,
+  }).catch((err) =>
+    console.warn("[TitleService] Failed to record OpenRouter token usage:", err.message)
+  );
+};
+
 /**
  * Generate a short, high-quality 3-6 word title from plain text note or conversation content.
- * Pure Stateless Contract: Input = content (string), Output = title (string).
- * Zero side effects / zero DB mutations.
+ * Input = content (string), Output = title (string).
+ * When OpenRouter is used and a userId is provided, token usage is recorded
+ * against the user's daily AI rate limit.
  * 3-Tier AI Fallback Chain: Gemini 2.5 Flash -> Groq -> OpenRouter -> Plain Text Fallback.
  */
-export const generateTitleFromText = async (text) => {
+export const generateTitleFromText = async (text, options = {}) => {
+  const { userId } = options || {};
   const plainText = typeof text === "string" ? stripHtml(text).trim() : "";
   if (!plainText || plainText.length < 5) {
     return "Untitled Note";
@@ -76,10 +118,26 @@ export const generateTitleFromText = async (text) => {
 
   // 2. Fall back to Groq if Gemini wasn't available or failed
   if (!rawTitle && process.env.GROQ_API_KEY) {
+    const { capture, onUsage } = createOpenRouterUsageCapture("openai/gpt-oss-20b");
     try {
-      rawTitle = await executeGroq(titleMessages, false, "openai/gpt-oss-20b");
+      rawTitle = await executeGroq(
+        titleMessages,
+        false,
+        "openai/gpt-oss-20b",
+        null,
+        onUsage,
+      );
       if (rawTitle) {
         successfulProvider = "Groq (openai/gpt-oss-20b)";
+        if (capture.used) {
+          recordOpenRouterTitleUsage({
+            userId,
+            model: capture.model,
+            usage: capture.usage,
+            promptText: formatTitlePrompt(titleMessages),
+            completionText: rawTitle,
+          });
+        }
       }
     } catch (groqErr) {
       console.warn(
@@ -93,16 +151,29 @@ export const generateTitleFromText = async (text) => {
 
   // 3. Fall back to OpenRouter (using TITLE_MODEL)
   if (!rawTitle) {
+    const modelName = TITLE_MODEL;
+    const { capture, onUsage } = createOpenRouterUsageCapture(modelName);
     try {
-      const modelName = TITLE_MODEL;
       rawTitle = await executeOpenRouter(
         modelName,
         titleMessages,
         false,
         false,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        onUsage,
       );
       if (rawTitle) {
         successfulProvider = `OpenRouter (${modelName})`;
+        recordOpenRouterTitleUsage({
+          userId,
+          model: capture.model,
+          usage: capture.usage,
+          promptText: formatTitlePrompt(titleMessages),
+          completionText: rawTitle,
+        });
       }
     } catch (orErr) {
       console.error(
@@ -151,9 +222,10 @@ export const sanitizeConversationText = (text = "") => {
 
 /**
  * Dedicated high-quality session title generator for AI conversations.
- * Produces a concise 3-7 word topic bookmark without "User:", greetings, or transcripts.
+ * Produces a concise 3-word topic bookmark (max 4 words only when necessary) without "User:", greetings, or transcripts.
  */
-export const generateConversationTitle = async (messages = []) => {
+export const generateConversationTitle = async (messages = [], options = {}) => {
+  const { userId } = options || {};
   if (!Array.isArray(messages) || messages.length === 0) {
     return "New Conversation";
   }
@@ -180,12 +252,13 @@ export const generateConversationTitle = async (messages = []) => {
   const sanitizedFirst = sanitizeConversationText(stripHtml(firstUserMsg?.content || ""));
   const words = sanitizedFirst.split(/\s+/).filter(Boolean);
   const fallbackTitle = words.length > 0
-    ? words.slice(0, 6).map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ")
+    ? words.slice(0, 4).map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ")
     : "New Conversation";
 
   const systemPrompt =
-    "Generate a specific, natural title of 3–6 words describing the conversation's central topic. " +
-    "Return only the title, without quotes, punctuation, labels, filler, user names, or assistant names. " +
+    "Generate a specific, scannable noun-phrase title of 3 words (maximum 4 only when necessary) for the conversation's central topic. " +
+    "Skip filler lead-in verbs (e.g. Mastering, Understanding, Explaining, Learning, Solving, Implementing). " +
+    "Return only the title, without quotes, punctuation, labels, user names, or assistant names. " +
     "Never return 'New Chat' or 'Conversation'.";
 
   const titleMessages = [
@@ -212,9 +285,27 @@ export const generateConversationTitle = async (messages = []) => {
 
   // 2. Fall back to Groq
   if (!rawTitle && process.env.GROQ_API_KEY) {
+    const { capture, onUsage } = createOpenRouterUsageCapture("openai/gpt-oss-20b");
     try {
-      rawTitle = await executeGroq(titleMessages, false, "openai/gpt-oss-20b");
-      if (rawTitle) successfulProvider = "Groq (openai/gpt-oss-20b)";
+      rawTitle = await executeGroq(
+        titleMessages,
+        false,
+        "openai/gpt-oss-20b",
+        null,
+        onUsage,
+      );
+      if (rawTitle) {
+        successfulProvider = "Groq (openai/gpt-oss-20b)";
+        if (capture.used) {
+          recordOpenRouterTitleUsage({
+            userId,
+            model: capture.model,
+            usage: capture.usage,
+            promptText: formatTitlePrompt(titleMessages),
+            completionText: rawTitle,
+          });
+        }
+      }
     } catch (err) {
       console.warn("❌ [TitleService:Conversation] Groq failed:", err.message);
     }
@@ -222,9 +313,29 @@ export const generateConversationTitle = async (messages = []) => {
 
   // 3. Fall back to OpenRouter
   if (!rawTitle) {
+    const { capture, onUsage } = createOpenRouterUsageCapture(TITLE_MODEL);
     try {
-      rawTitle = await executeOpenRouter(TITLE_MODEL, titleMessages, false, false);
-      if (rawTitle) successfulProvider = `OpenRouter (${TITLE_MODEL})`;
+      rawTitle = await executeOpenRouter(
+        TITLE_MODEL,
+        titleMessages,
+        false,
+        false,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        onUsage,
+      );
+      if (rawTitle) {
+        successfulProvider = `OpenRouter (${TITLE_MODEL})`;
+        recordOpenRouterTitleUsage({
+          userId,
+          model: capture.model,
+          usage: capture.usage,
+          promptText: formatTitlePrompt(titleMessages),
+          completionText: rawTitle,
+        });
+      }
     } catch (err) {
       console.warn("❌ [TitleService:Conversation] OpenRouter failed:", err.message);
     }
@@ -242,7 +353,7 @@ export const generateConversationTitle = async (messages = []) => {
   const isInvalid =
     !cleaned ||
     /^(here is|here's|untitled|new chat|conversation|title)/i.test(cleaned) ||
-    /return only|no quotes|3 to 6 words/i.test(cleaned);
+    /return only|no quotes|3 to 6 words|3 words|maximum 4 words/i.test(cleaned);
 
   if (isInvalid) {
     console.warn(`⚠️ [TitleService:Conversation] Providers returned invalid title. Using fallback: "${fallbackTitle}"`);

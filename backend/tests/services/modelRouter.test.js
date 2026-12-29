@@ -1,5 +1,10 @@
 import { jest } from "@jest/globals";
 import { DEFAULT_CHAT_MODEL, DEFAULT_CHAT_MODEL_II } from "../../src/services/ai/config/aiModels.js";
+import {
+  getOpenRouterProviderPreferences,
+  getTemporaryRouteModel,
+  resolveChatRoute,
+} from "../../src/services/ai/config/tempModelOverrides.js";
 
 const { classifyChatIntent } = await import(
   "../../src/services/ai/router/modelRouter.js"
@@ -7,6 +12,7 @@ const { classifyChatIntent } = await import(
 
 const DEFAULT_CHAT = DEFAULT_CHAT_MODEL || "z-ai/glm-5.3-flash";
 const FAST_CHAT = DEFAULT_CHAT_MODEL_II || DEFAULT_CHAT;
+const TEMP_MODEL = "deepseek/deepseek-v4.1-flash-1214";
 
 describe("modelRouter", () => {
   beforeEach(() => {
@@ -17,12 +23,32 @@ describe("modelRouter", () => {
     jest.restoreAllMocks();
   });
 
-  it("routes ordinary chat to the default model", () => {
-    expect(classifyChatIntent(null)).toBe(DEFAULT_CHAT);
+  it("maps model tiers to the temporary direct/fast/thinking/max routes", () => {
+    expect(resolveChatRoute(null)).toBe("direct");
+    expect(resolveChatRoute("direct")).toBe("direct");
+    expect(resolveChatRoute("fast")).toBe("fast");
+    expect(resolveChatRoute("thinking")).toBe("thinking");
+    expect(resolveChatRoute("pro")).toBe("max");
+    expect(resolveChatRoute("max")).toBe("max");
   });
 
-  it("honours fast tier without image by routing to fast chat model", () => {
-    expect(classifyChatIntent(null, "fast")).toBe(FAST_CHAT);
+  it("routes ordinary chat through the temporary direct override when set", () => {
+    expect(classifyChatIntent(null)).toBe(
+      getTemporaryRouteModel(null) || DEFAULT_CHAT,
+    );
+  });
+
+  it("honours fast tier without image through the temporary override when set", () => {
+    expect(classifyChatIntent(null, "fast")).toBe(
+      getTemporaryRouteModel("fast") || FAST_CHAT,
+    );
+  });
+
+  it("honours pro/max tier without image through the temporary max override when set", () => {
+    const expected = getTemporaryRouteModel("pro") || DEFAULT_CHAT;
+
+    expect(classifyChatIntent(null, "pro")).toBe(expected);
+    expect(classifyChatIntent(null, "max")).toBe(expected);
   });
 
   it("routes fast tier with an attached image to the vision model", () => {
@@ -31,8 +57,10 @@ describe("modelRouter", () => {
     );
   });
 
-  it("honours thinking tier without image by routing to Tencent chat model", () => {
-    expect(classifyChatIntent(null, "thinking")).toBe(FAST_CHAT);
+  it("honours thinking tier without image through the temporary override when set", () => {
+    expect(classifyChatIntent(null, "thinking")).toBe(
+      getTemporaryRouteModel("thinking") || FAST_CHAT,
+    );
   });
 
   it("routes thinking tier with an attached image to the vision model", () => {
@@ -43,5 +71,25 @@ describe("modelRouter", () => {
 
   it("routes an attached image to the default chat model when no tier is passed", () => {
     expect(classifyChatIntent("data:image/png;base64,abc")).toBe(DEFAULT_CHAT);
+  });
+
+  it("uses the DeepSeek 1214 temporary model with cheapest-first providers", () => {
+    expect(getTemporaryRouteModel("direct")).toBe(TEMP_MODEL);
+    expect(getTemporaryRouteModel("fast")).toBe(TEMP_MODEL);
+    expect(getTemporaryRouteModel("thinking")).toBe(TEMP_MODEL);
+    expect(getTemporaryRouteModel("max")).toBe(TEMP_MODEL);
+
+    const prefs = getOpenRouterProviderPreferences(TEMP_MODEL);
+    expect(prefs).toMatchObject({
+      order: [
+        "baidu",
+        "ornn/fp8",
+        "modelrun/fp4",
+        "dekallm",
+        "wafer/us",
+        "fireworks/spot/flex",
+      ],
+      allow_fallbacks: true,
+    });
   });
 });

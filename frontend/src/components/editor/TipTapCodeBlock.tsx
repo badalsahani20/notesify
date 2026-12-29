@@ -56,7 +56,7 @@ export const TipTapCodeBlock = React.memo(({ node, editor, getPos }: NodeViewPro
         {isMermaid && (
           <button
             type="button"
-            className="flex items-center justify-center p-1.5 rounded bg-stone-800/80 hover:bg-stone-700 text-stone-300 transition-colors border border-white/10 backdrop-blur-sm"
+            className="editor-code-action-btn"
             onClick={() => setViewMode(prev => prev === "code" ? "preview" : "code")}
             title={viewMode === "preview" ? "Show Code" : "Show Preview"}
           >
@@ -65,12 +65,12 @@ export const TipTapCodeBlock = React.memo(({ node, editor, getPos }: NodeViewPro
         )}
         <button
           type="button"
-          className="flex items-center justify-center p-1.5 rounded bg-stone-800/80 hover:bg-stone-700 text-stone-300 transition-colors border border-white/10 backdrop-blur-sm"
+          className="editor-code-action-btn"
           onClick={handleCopy}
           title={copied ? "Copied!" : "Copy code"}
         >
           {copied ? (
-            <CheckCheck size={14} className="text-emerald-400" />
+            <CheckCheck size={14} className="editor-code-action-btn-ok" />
           ) : (
             <Copy size={14} />
           )}

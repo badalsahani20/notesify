@@ -10,7 +10,7 @@ import { executeClientTool } from "@/services/ai/clientToolExecutor";
 import { API_BASE_URL } from "@/lib/api";
 import { useAuthStore } from "@/store/useAuthStore";
 import { parseIrisResponse } from "@/utils/parseIrisResponse";
-import { useEffect, useState, useRef, memo, useCallback, useMemo } from "react";
+import { useEffect, useLayoutEffect, useState, useRef, memo, useCallback, useMemo } from "react";
 import { TextShimmer } from "@/components/ui/text-shimmer";
 import { Source, SourceTrigger, SourceContent } from "@/components/ui/source";
 import { Reasoning, ReasoningTrigger, ReasoningContent } from "@/components/ui/reasoning";
@@ -618,6 +618,15 @@ ChatMessageRow.displayName = "ChatMessageRow";
 
 // --- Main Messages Component ---
 
+const CHAT_FOLLOW_THRESHOLD = 64;
+
+interface RememberedChatScroll {
+  scrollTop: number;
+  isFollowing: boolean;
+}
+
+const rememberedChatScrollPositions = new Map<string, RememberedChatScroll>();
+
 interface GlobalChatMessagesProps {
   messages: Message[];
   messagesLoading: boolean;
@@ -631,6 +640,7 @@ interface GlobalChatMessagesProps {
   bottomRef: React.RefObject<HTMLDivElement | null>;
   fullWidthAssistant?: boolean;
   hasActivePrompt?: boolean;
+  sessionId?: string | null;
 }
 
 export const GlobalChatMessages = memo(({
@@ -646,6 +656,7 @@ export const GlobalChatMessages = memo(({
   bottomRef,
   fullWidthAssistant = false,
   hasActivePrompt = false,
+  sessionId = null,
 }: GlobalChatMessagesProps) => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [expandedUserMessages, setExpandedUserMessages] = useState<Set<string>>(new Set());
@@ -653,7 +664,74 @@ export const GlobalChatMessages = memo(({
   const [longUserMessageIds, setLongUserMessageIds] = useState<Set<string>>(new Set());
   const userMessageRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const scrollRafRef = useRef<number | null>(null);
   const citationCacheRef = useRef(new Map<string, { toolCalls?: Message["toolCalls"]; citations: any[] }>());
+
+  const scrollKey = sessionId ?? null;
+  const restoredScrollKeyRef = useRef<string | null>(null);
+  const initialRestoreRef = useRef<{ key: string | null; scrollTop: number | undefined; isFollowing: boolean }>({
+    key: null,
+    scrollTop: undefined,
+    isFollowing: true,
+  });
+  const isFollowingRef = useRef(true);
+
+  // Snapshot the saved position once per session key so later re-renders
+  // while scrolling never feed a changing initialScrollTop back into MessageScroller.
+  if (initialRestoreRef.current.key !== scrollKey) {
+    const saved = scrollKey ? rememberedChatScrollPositions.get(scrollKey) : undefined;
+    const isFollowing = saved ? saved.isFollowing : true;
+    initialRestoreRef.current = {
+      key: scrollKey,
+      scrollTop: saved && !isFollowing ? saved.scrollTop : undefined,
+      isFollowing,
+    };
+    isFollowingRef.current = isFollowing;
+  }
+
+  const restoredScrollTop = initialRestoreRef.current.scrollTop;
+
+  useLayoutEffect(() => {
+    if (!scrollKey || messagesLoading || messages.length === 0) return;
+    if (restoredScrollKeyRef.current === scrollKey) return;
+    restoredScrollKeyRef.current = scrollKey;
+  }, [scrollKey, messagesLoading, messages.length]);
+
+  const handleChatScroll = useCallback((e: React.UIEvent<HTMLElement>) => {
+    if (!scrollKey || messagesLoading) return;
+    if (restoredScrollKeyRef.current !== scrollKey) return;
+    const el = e.currentTarget;
+    if (scrollRafRef.current !== null) return;
+    scrollRafRef.current = window.requestAnimationFrame(() => {
+      scrollRafRef.current = null;
+      const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+      const isFollowing = distance <= CHAT_FOLLOW_THRESHOLD;
+      isFollowingRef.current = isFollowing;
+      rememberedChatScrollPositions.set(scrollKey, {
+        scrollTop: el.scrollTop,
+        isFollowing,
+      });
+    });
+  }, [scrollKey, messagesLoading]);
+
+  const handleFollowChange = useCallback((following: boolean) => {
+    isFollowingRef.current = following;
+    if (!scrollKey || messagesLoading) return;
+    if (restoredScrollKeyRef.current !== scrollKey) return;
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    rememberedChatScrollPositions.set(scrollKey, {
+      scrollTop: el.scrollTop,
+      isFollowing: following,
+    });
+  }, [scrollKey, messagesLoading]);
+
+  useEffect(() => () => {
+    if (scrollRafRef.current !== null) {
+      window.cancelAnimationFrame(scrollRafRef.current);
+      scrollRafRef.current = null;
+    }
+  }, []);
 
   const citationsByMessageId = useMemo(() => {
     const result = new Map<string, any[]>();
@@ -725,9 +803,11 @@ export const GlobalChatMessages = memo(({
   }, [expandedUserMessages, userMessageMeasureKey]);
 
   // When an interactive question/quiz prompt opens, scroll down so the message sits above the card
+  // (only if the user is already following the bottom, so returning to a scrolled-up chat doesn't yank them down).
   useEffect(() => {
-    if (hasActivePrompt) {
+    if (hasActivePrompt && isFollowingRef.current) {
       const timer = setTimeout(() => {
+        if (!isFollowingRef.current) return;
         bottomRef.current?.scrollIntoView({ behavior: "smooth" });
       }, 120);
       return () => clearTimeout(timer);
@@ -774,15 +854,20 @@ export const GlobalChatMessages = memo(({
       {/* Reader-Aware Message Scroller Viewport */}
       <MessageScroller
         // Do not animate from the top to the bottom when an existing session
-        // is hydrated. The loaded transcript should land at its latest message.
+        // is hydrated. The loaded transcript should land at its latest message,
+        // unless the user had scrolled up before switching tabs.
         followOutput={!messagesLoading}
-        followThreshold={64}
+        followThreshold={CHAT_FOLLOW_THRESHOLD}
+        restoreKey={messagesLoading || messages.length === 0 ? null : scrollKey}
+        initialScrollTop={messagesLoading || messages.length === 0 ? undefined : restoredScrollTop}
+        onFollowChange={handleFollowChange}
         smooth={false}
         busy={isStreaming}
         navigation={fullWidthAssistant ? undefined : "rail"}
         navigationLabel="Chat navigation"
         railClassName={hasActivePrompt ? "!bottom-[360px]" : "!bottom-[104px]"}
         viewportRef={scrollContainerRef}
+        viewportProps={{ onScroll: handleChatScroll }}
         viewportClassName={`gc-messages gpu-scroll relative${fullWidthAssistant ? " gc-messages-fullwidth-assistant" : ""} [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}
         contentClassName="flex flex-col gap-4 w-full min-w-0"
         className="h-full flex-1 min-h-0 overflow-hidden"

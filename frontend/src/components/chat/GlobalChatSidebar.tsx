@@ -108,8 +108,9 @@ export const GlobalChatSidebar = memo(({
       }
       className="gc-sidebar-inner flex flex-col h-full bg-[var(--surface-muted)] dark:bg-[#09090b] text-[var(--text-strong)] select-none"
     >
-          {/* Top Header: Brand + Search & Sidebar collapse icons */}
-          <div className="flex items-center justify-between px-3 pt-3.5 pb-2">
+          {/* Top Header: Brand + Search & Sidebar collapse icons.
+              Rows line up with the far-left activity rail (38px rows, 8px gap). */}
+          <div className="flex h-[38px] mt-4 shrink-0 items-center justify-between px-3">
             <span className="font-semibold text-[17px] text-[var(--text-strong)] tracking-tight">
               Iris
             </span>
@@ -138,7 +139,7 @@ export const GlobalChatSidebar = memo(({
 
           {/* Search Input (conditionally visible or toggleable) */}
           {showSearch && (
-            <div className="px-3 pb-2 animate-in fade-in slide-in-from-top-1 duration-150">
+            <div className="px-3 pt-2 animate-in fade-in slide-in-from-top-1 duration-150">
               <div className="relative flex items-center w-full">
                 <Search
                   size={13}
@@ -167,11 +168,11 @@ export const GlobalChatSidebar = memo(({
           )}
 
           {/* Navigation Action: New chat */}
-          <div className="px-3 py-1">
+          <div className="px-3 mt-2 shrink-0">
             <button
               type="button"
               onClick={startNewChat}
-              className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[14px] font-normal text-[var(--text-main)] hover:bg-[var(--surface-ghost)] hover:text-[var(--text-strong)] transition-colors cursor-pointer text-left group"
+              className="w-full h-[38px] flex items-center gap-3 px-3 rounded-[10px] text-[14px] font-normal text-[var(--text-main)] hover:bg-[var(--surface-ghost)] hover:text-[var(--text-strong)] transition-colors cursor-pointer text-left group"
               title="New chat"
             >
               <SquarePen
@@ -183,7 +184,7 @@ export const GlobalChatSidebar = memo(({
           </div>
 
           {/* Section Header */}
-          <div className="px-3 pt-3.5 pb-1.5 text-[12px] font-medium text-[var(--muted-text)] select-none">
+          <div className="px-3 mt-2 h-[38px] shrink-0 flex items-center text-[12px] font-medium text-[var(--muted-text)] select-none">
             {searchQuery.trim() ? "Search results" : "Recents"}
           </div>
 
@@ -228,7 +229,10 @@ export const GlobalChatSidebar = memo(({
                         )}
                         title={cleanTitle}
                       >
-                        <TypewriterText text={cleanTitle} className="truncate leading-normal flex-1" />
+                        <TypewriterText
+                          text={cleanTitle}
+                          className="line-clamp-2 break-words leading-snug flex-1 min-w-0"
+                        />
                       </button>
                       <button
                         type="button"

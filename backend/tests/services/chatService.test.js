@@ -1,5 +1,12 @@
 import { jest } from "@jest/globals";
 
+jest.unstable_mockModule("../../src/services/ai/config/tempModelOverrides.js", () => ({
+  getTemporaryRouteModel: () => null,
+  getOpenRouterProviderPreferences: () => null,
+  resolveChatRoute: (modelTier) =>
+    modelTier === "fast" ? "fast" : modelTier === "thinking" ? "thinking" : "direct",
+}));
+
 jest.unstable_mockModule("../../src/services/ai/transport/openRouterClient.js", () => ({
   executeOpenRouter: jest.fn(),
 }));
@@ -114,7 +121,7 @@ describe("chatService - chatWithAi", () => {
       stream: false,
     });
     expect(executeOpenRouter).toHaveBeenLastCalledWith(
-      "test/default-chat-model",
+      "test/default-chat-model-ii",
       expect.any(Array),
       false,
       "medium",

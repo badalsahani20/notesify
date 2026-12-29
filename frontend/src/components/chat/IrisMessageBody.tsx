@@ -13,6 +13,7 @@ import type { WebCitation } from "@/components/ai/types";
 import { CitationsContext } from "@/context/CitationsContext";
 import { linkifyCitations } from "@/utils/linkifyCitations";
 import { sanitizeStream } from "@/utils/streamSanitizer";
+import { replaceStatusEmojis } from "@/utils/replaceStatusEmojis";
 
 interface IrisMessageBodyProps {
   segments: IrisSegment[];
@@ -91,7 +92,10 @@ const catchUnclosedMermaid = (content: string): string => {
 // existing renderer below so its final output remains canonical.
 const StreamingMessageText = React.memo(({ text }: { text: string }) => {
   const citations = React.useContext(CitationsContext);
-  const linkified = React.useMemo(() => linkifyCitations(text, citations), [text, citations]);
+  const linkified = React.useMemo(
+    () => replaceStatusEmojis(linkifyCitations(text, citations)),
+    [text, citations],
+  );
 
   // Catch unclosed mermaid blocks while streaming so diagrams don't fail midway
   const contentToStream = React.useMemo(() => catchUnclosedMermaid(linkified), [linkified]);
@@ -113,7 +117,7 @@ const StreamingMessageText = React.memo(({ text }: { text: string }) => {
 
 const MemoizedMarkdown = React.memo(({ content }: MarkdownProps) => {
   const citations = React.useContext(CitationsContext);
-  const linkified = linkifyCitations(content, citations);
+  const linkified = replaceStatusEmojis(linkifyCitations(content, citations));
   const sanitized = sanitizeStream(linkified);
 
   return <IrisMarkdownRenderer content={sanitized} />;

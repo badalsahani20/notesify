@@ -426,7 +426,7 @@ export const LiquidChatCompose = forwardRef<LiquidChatComposeHandle, LiquidChatC
 
   return (
     <div
-      className="absolute left-0 w-full z-20 bg-gradient-to-t from-[var(--panel-bg)] via-[var(--panel-bg)]/95 to-transparent pt-6 pb-[max(0.65rem,env(safe-area-inset-bottom,0px))] px-2 sm:px-4 flex flex-col justify-end pointer-events-none"
+      className="absolute left-0 w-full z-20 bg-gradient-to-t from-[var(--panel-bg)] via-[var(--panel-bg)]/95 to-transparent pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] px-3 sm:px-4 flex flex-col justify-end pointer-events-none"
       style={{
         // Reserve the keyboard space in layout, not paint. A focused input moved
         // only with `transform` keeps its layout box under the IME, so Android's
@@ -473,11 +473,11 @@ export const LiquidChatCompose = forwardRef<LiquidChatComposeHandle, LiquidChatC
           {/* Main Liquid Container */}
           <div
             className={cn(
-              "group relative isolate flex w-full flex-col gap-2 overflow-hidden rounded-[26px] p-2.5 sm:p-3 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
-              // Light Mode
-              "border border-black/[0.08] bg-[radial-gradient(ellipse_90%_70%_at_50%_-10%,#f9f8f5_0%,#efede6_72%)] text-base",
-              "shadow-[0_1px_2px_rgba(0,0,0,.06),0_8px_24px_-12px_rgba(0,0,0,.08)]",
-              "hover:border-black/[0.14] focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/10",
+              "gc-compose-card group relative isolate flex w-full flex-col gap-2 overflow-hidden rounded-[26px] p-2 sm:p-2.5 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              // Light Mode — one crisp card with a hairline border and soft lift
+              "border border-[#D8CEB9] bg-[var(--card)] text-base",
+              "shadow-[0_1px_2px_rgba(48,38,24,0.06),0_10px_28px_-16px_rgba(48,38,24,0.28)]",
+              "hover:border-[#C9BCA3] focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/10",
               // Dark Mode
               "dark:border-white/[0.08] dark:bg-[radial-gradient(ellipse_90%_70%_at_50%_-10%,#1a1a1c_0%,#0c0c0d_72%)]",
               "dark:shadow-[0_1px_2px_rgba(0,0,0,.4),0_8px_24px_-12px_rgba(0,0,0,.6)]",
@@ -503,7 +503,7 @@ export const LiquidChatCompose = forwardRef<LiquidChatComposeHandle, LiquidChatC
                 which janks scrolling in Android WebView. */}
             <div
               aria-hidden
-              className="lmi-border pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-[26px] opacity-40 transition-opacity duration-500 group-focus-within:opacity-90 group-hover:opacity-75"
+              className="lmi-border pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-[26px]"
               style={{
                 padding: "1px",
                 WebkitMask:
@@ -517,7 +517,7 @@ export const LiquidChatCompose = forwardRef<LiquidChatComposeHandle, LiquidChatC
 
             {/* Attachments Section */}
             {(attachedImage || attachedDoc) && (
-              <div className="relative z-20 flex flex-wrap gap-2.5 px-2 pt-1 pb-2 w-full justify-start">
+              <div className="relative z-20 flex flex-wrap gap-2.5 px-1 pt-1 pb-1 w-full justify-start">
                 {attachedImage && (
                   <motion.div
                     layout
@@ -603,7 +603,7 @@ export const LiquidChatCompose = forwardRef<LiquidChatComposeHandle, LiquidChatC
                 disabled={isLimitReached || isSending || isUploadingDoc}
                 rows={1}
                 aria-label="AI message input"
-                className="w-full resize-none bg-transparent px-2.5 py-1 text-[15px] sm:text-[15.5px] leading-relaxed text-[var(--text-strong)] outline-none placeholder:text-[var(--muted-text)]/65 custom-scrollbar disabled:opacity-50"
+                className="w-full resize-none bg-transparent px-2 py-1 text-[15px] sm:text-[15.5px] leading-relaxed text-[var(--text-strong)] outline-none placeholder:text-[var(--muted-text)]/65 custom-scrollbar disabled:opacity-50"
                 style={{
                   minHeight: `${minHeight}px`,
                   maxHeight: `${maxHeight}px`,

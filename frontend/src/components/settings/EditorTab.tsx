@@ -9,6 +9,7 @@ export const EditorTab = () => {
     spellCheck, setSpellCheck,
     showWordCount, setShowWordCount,
     autoSaveIndicator, setAutoSaveIndicator,
+    autoTitleGeneration, setAutoTitleGeneration,
     focusModeDefault, setFocusModeDefault,
     editorWidth, setEditorWidth,
     lineSpacing, setLineSpacing,
@@ -113,6 +114,12 @@ export const EditorTab = () => {
           description="Show a subtle saved indicator when changes sync"
           value={autoSaveIndicator}
           onChange={setAutoSaveIndicator}
+        />
+        <ToggleRow
+          label="Auto Title Generation"
+          description="Automatically generate a title from note content using AI"
+          value={autoTitleGeneration}
+          onChange={setAutoTitleGeneration}
         />
         <ToggleRow
           label="Default Focus Mode"

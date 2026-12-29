@@ -194,14 +194,16 @@ export function PreviewRail({
                   isHorizontal
                     ? "h-12 w-0.5 origin-bottom"
                     : "h-0.5 w-12 origin-left",
-                  highlighted ? "text-indigo-400" : "text-white/40",
+                  highlighted
+                    ? "text-[var(--accent-strong)]"
+                    : "text-[color-mix(in_srgb,var(--text-strong)_32%,transparent)] dark:text-white/40",
                 )}
               />
             </>
           );
 
           const sharedClassName = cn(
-            "relative flex text-white/40 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+            "relative flex text-[color-mix(in_srgb,var(--text-strong)_32%,transparent)] transition-colors hover:text-[var(--accent-strong)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:text-white/40 dark:hover:text-white",
             isHorizontal
               ? "h-12 w-6 items-end justify-center"
               : "h-6 w-12 items-center",

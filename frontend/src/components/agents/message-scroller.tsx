@@ -91,6 +91,10 @@ export interface MessageScrollerProps extends ComponentPropsWithRef<"div"> {
   navigation?: "rail";
   /** Accessible label for the optional message navigation rail. */
   navigationLabel?: string;
+  /** Optional scroll offset to restore instead of snapping to the latest message. */
+  initialScrollTop?: number;
+  /** Identifies the conversation so initialScrollTop is applied once per session. */
+  restoreKey?: string | null;
   viewportClassName?: string;
   contentClassName?: string;
   railClassName?: string;
@@ -114,6 +118,8 @@ export function MessageScroller({
   busy,
   navigation,
   navigationLabel = "Message navigation",
+  initialScrollTop,
+  restoreKey = null,
   viewportClassName,
   contentClassName,
   railClassName,
@@ -136,6 +142,7 @@ export function MessageScroller({
   const railIdRef = useRef(new WeakMap<HTMLElement, string>());
   const railIdCounterRef = useRef(0);
   const railTargetsRef = useRef(new Map<string, HTMLElement>());
+  const appliedRestoreKeyRef = useRef<string | null>(null);
   const [railItems, setRailItems] = useState<PreviewRailItem[]>([]);
   const [activeRailId, setActiveRailId] = useState("");
   const [railOverflowing, setRailOverflowing] = useState(false);
@@ -312,6 +319,39 @@ export function MessageScroller({
   }, []);
 
   useLayoutEffect(() => {
+    if (restoreKey && appliedRestoreKeyRef.current !== restoreKey && initialScrollTop !== undefined) {
+      appliedRestoreKeyRef.current = restoreKey;
+      followingRef.current = false;
+      const viewport = viewportRef.current;
+      if (viewport) {
+        programmaticScrollRef.current = true;
+        viewport.scrollTop = initialScrollTop;
+        if (scrollTimerRef.current) window.clearTimeout(scrollTimerRef.current);
+        scrollTimerRef.current = window.setTimeout(() => {
+          programmaticScrollRef.current = false;
+        }, 0);
+      }
+      return;
+    }
+
+    if (restoreKey && appliedRestoreKeyRef.current === restoreKey) {
+      return;
+    }
+
+    if (initialScrollTop !== undefined && !restoreKey) {
+      followingRef.current = false;
+      const viewport = viewportRef.current;
+      if (viewport) {
+        programmaticScrollRef.current = true;
+        viewport.scrollTop = initialScrollTop;
+        if (scrollTimerRef.current) window.clearTimeout(scrollTimerRef.current);
+        scrollTimerRef.current = window.setTimeout(() => {
+          programmaticScrollRef.current = false;
+        }, 0);
+      }
+      return;
+    }
+
     followingRef.current = followOutput;
     if (!followOutput) return;
 
@@ -319,7 +359,7 @@ export function MessageScroller({
     return () => {
       if (frameRef.current) cancelAnimationFrame(frameRef.current);
     };
-  }, [followOutput, scrollToEnd]);
+  }, [followOutput, initialScrollTop, restoreKey, scrollToEnd]);
 
   useEffect(() => {
     const content = contentRef.current;

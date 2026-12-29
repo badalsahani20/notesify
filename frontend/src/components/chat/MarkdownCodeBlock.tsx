@@ -23,6 +23,18 @@ const normalizeLanguage = (language = "") => language.toLowerCase().trim();
 const MAX_HIGHLIGHT_CHARS = 12_000;
 const highlightCache = new Map<string, string>();
 
+const PSEUDOCODE_LANGUAGES = new Set([
+  "pseudocode",
+  "pseudo",
+  "psuedocode",
+  "algorithm",
+  "algo",
+]);
+
+const pseudocodeKeywords: RegExp[] = [
+  /\b(?:BEGIN|END|IF|THEN|ELSE|ELSEIF|ELIF|ENDIF|FOR|EACH|TO|DOWNTO|DO|WHILE|ENDWHILE|REPEAT|UNTIL|RETURN|FUNCTION|PROCEDURE|ENDFUNCTION|ENDPROCEDURE|CALL|SET|INPUT|OUTPUT|PRINT|READ|WRITE|AND|OR|NOT|TRUE|FALSE|NULL|SWAP|APPEND|DECLARE|CONSTANT|INTEGER|BOOLEAN|STRING|ARRAY)\b/gi,
+];
+
 const tokenPatterns: Record<string, RegExp[]> = {
   comment: [
     /\/\/[^\n]*/g,
@@ -104,6 +116,12 @@ const highlightCode = (code: string, language?: string) => {
 
   for (const pattern of tokenPatterns.keyword) {
     highlighted = applyPattern(highlighted, pattern, "keyword", placeholders);
+  }
+
+  if (PSEUDOCODE_LANGUAGES.has(lang)) {
+    for (const pattern of pseudocodeKeywords) {
+      highlighted = applyPattern(highlighted, pattern, "keyword", placeholders);
+    }
   }
 
   for (const pattern of tokenPatterns.number) {

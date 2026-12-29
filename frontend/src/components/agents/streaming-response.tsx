@@ -78,8 +78,8 @@ function ResponseAction({
       whileTap={reduce ? undefined : { scale: 0.9 }}
       transition={SPRING_PRESS}
       className={cn(
-        "grid size-7 place-items-center rounded-md text-white/50 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
-        active && "bg-white/15 text-white",
+        "grid size-7 place-items-center rounded-md text-[var(--muted-text)] outline-none transition-colors hover:bg-[var(--surface-ghost)] hover:text-[var(--text-strong)] focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
+        active && "bg-[var(--surface-ghost)] text-[var(--text-strong)]",
       )}
     >
       {children}
@@ -180,7 +180,7 @@ export function StreamingResponse({
                   onClick={handleCopy}
                 >
                   {copied ? (
-                    <Check className="size-3.5 text-emerald-400" />
+                    <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
                   ) : (
                     <Copy className="size-3.5" />
                   )}
@@ -197,7 +197,7 @@ export function StreamingResponse({
                   aria-expanded={currentSourcesOpen}
                   aria-controls={sourcesContentId}
                   onClick={() => setSourcesOpen(!currentSourcesOpen)}
-                  className="group ml-1 inline-flex min-h-7 items-center gap-2 rounded-md px-1.5 text-xs text-white/50 outline-none transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                  className="group ml-1 inline-flex min-h-7 items-center gap-2 rounded-md px-1.5 text-xs text-[var(--muted-text)] outline-none transition-colors hover:text-[var(--text-strong)] focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                 >
                   <CitationStack citations={sources} />
                   <span className="tabular-nums">
@@ -207,7 +207,7 @@ export function StreamingResponse({
                     aria-hidden="true"
                     animate={{ rotate: currentSourcesOpen ? 180 : 0 }}
                     transition={reduce ? { duration: 0 } : SPRING_SWAP}
-                    className="text-white/40 group-hover:text-white"
+                    className="text-[var(--muted-text)] group-hover:text-[var(--text-strong)]"
                   >
                     <ChevronDown className="size-3" />
                   </motion.span>
@@ -223,7 +223,7 @@ export function StreamingResponse({
                 <CitationList
                   citations={sources}
                   idPrefix={resolvedSourcePrefix}
-                  className="mt-2 rounded-xl bg-white/[0.04] border border-white/5 p-2"
+                  className="mt-2 rounded-xl bg-[var(--surface-muted)] border border-[var(--divider)] p-2"
                 />
               </AgentDisclosure>
             ) : null}

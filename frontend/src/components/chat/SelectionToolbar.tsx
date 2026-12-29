@@ -1,12 +1,12 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Copy, Check } from "lucide-react";
+import { Copy, Check, Quote } from "lucide-react";
 import { copyToClipboard } from "@/utils/clipboard";
 
 interface SelectionToolbarProps {
   /** Optional container ref to constrain selection checking */
   containerRef?: React.RefObject<HTMLElement | null>;
-  /** Callback when user clicks 'Ask Iris' - populates compose input with quoted text and focuses, never sends automatically */
+  /** Callback when user clicks 'Quote' - populates compose input with quoted text and focuses, never sends automatically */
   onAskIris?: (text: string) => void;
 }
 
@@ -209,9 +209,10 @@ export const SelectionToolbar = ({
             type="button"
             className="flex items-center gap-1.5 rounded px-2.5 py-1 text-zinc-300 hover:text-white hover:bg-white/10 transition-colors text-xs font-medium cursor-pointer"
             onClick={handleAskIrisClick}
-            title="Ask Iris about this selection"
+            title="Quote this selection"
           >
-            <span>Ask Iris</span>
+            <Quote className="size-3.5" />
+            <span>Quote</span>
           </button>
         )}
 

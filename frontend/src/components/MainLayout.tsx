@@ -15,6 +15,7 @@ import { useWhatsNew } from "@/hooks/user/useWhatsNew";
 import { useSettingsUIStore } from "@/store/useSettingsStore";
 import { DesktopUpdateToast } from "@/components/desktop/DesktopUpdateToast";
 import { useDesktopUpdateStore } from "@/store/useDesktopUpdateStore";
+import { syncDesktopTitleBarTheme } from "@/lib/desktop";
 
 const WhatsNewModal = lazy(() =>
   import("@/components/ui/WhatsNewModal").then((m) => ({ default: m.WhatsNewModal }))
@@ -54,6 +55,7 @@ const MainLayout = ({ middlePanel }: Pops) => {
   });
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
+    syncDesktopTitleBarTheme(theme);
     try {
       localStorage.setItem("notesify_theme", theme);
     } catch {}

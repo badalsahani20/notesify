@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { noteRepository } from "@/repositories";
 import api from "@/lib/api";
 import { isOnline } from "@/lib/connectivity";
+import { useSettingsStore } from "@/store/useSettingsStore";
 
 // Tracks pending title-refresh timers per noteId so autosave doesn't stack them
 const titleRefreshTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -35,6 +36,15 @@ const scheduleAutoTitleSync = (
     noteId: string,
     attempt = 0
 ) => {
+    if (!useSettingsStore.getState().autoTitleGeneration) {
+        const existing = titleRefreshTimers.get(noteId);
+        if (existing) {
+            clearTimeout(existing);
+            titleRefreshTimers.delete(noteId);
+        }
+        return;
+    }
+
     const existing = titleRefreshTimers.get(noteId);
     if (existing) clearTimeout(existing);
 
@@ -45,6 +55,11 @@ const scheduleAutoTitleSync = (
 
     const timer = setTimeout(async () => {
         try {
+            if (!useSettingsStore.getState().autoTitleGeneration) {
+                titleRefreshTimers.delete(noteId);
+                return;
+            }
+
             const { db } = await import("@/database/database");
             const notesApi = await import("@/api/notes");
             const { noteRepository } = await import("@/repositories");
@@ -86,9 +101,15 @@ const scheduleAutoTitleSync = (
                 return;
             }
 
+            if (!useSettingsStore.getState().autoTitleGeneration) {
+                titleRefreshTimers.delete(noteId);
+                return;
+            }
+
             inFlightTitleRequests.add(noteId);
             try {
                 const res = await notesApi.generateTitle(localNote.content);
+                void queryClient.invalidateQueries({ queryKey: ["user", "stats"] });
                 const generatedTitle = res.data?.title;
 
                 if (generatedTitle && !DEFAULT_TITLES.has(generatedTitle)) {
