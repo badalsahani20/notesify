@@ -45,12 +45,16 @@ describe("openRouterClient temporary provider preferences", () => {
     expect(body.model).toBe("deepseek/deepseek-v4.1-flash-1214");
     expect(body.provider).toEqual({
       order: [
-        "baidu",
-        "ornn/fp8",
+        "primalabs/mxfp4",
         "modelrun/fp4",
         "dekallm",
         "wafer/us",
         "fireworks/spot/flex",
+        "baidu",
+        "pearl-research/fp4",
+        "pareto-inference/fp8",
+        "sail-research/fp4/us",
+        "sail-research/fp4",
       ],
       allow_fallbacks: true,
     });

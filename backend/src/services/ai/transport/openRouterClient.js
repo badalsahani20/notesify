@@ -49,12 +49,21 @@ export const executeOpenRouter = async (
       allow_fallbacks: true,
     };
   } else if (isDeepseek) {
+    // Cheapest healthy OpenRouter endpoints first by prompt, then completion
+    // price. Sail Research stays late as a fallback for its tiny cache-read
+    // price.
     bodyPayload.provider = {
       order: [
-        "relace/fp4",
-        "deepinfra/fp8",
-        "digitalocean",
-        "wafer/fast",
+        "wafer/us",
+        "ambient/fp4",
+        "cohere/fp8",
+        "primalabs",
+        "pearl-research/fp4",
+        "modelrun/fp4",
+        "hyperbolic/fp8",
+        "fireworks/spot/flex",
+        "sail-research/fp4/us",
+        "sail-research/fp4",
       ],
       allow_fallbacks: true,
     };

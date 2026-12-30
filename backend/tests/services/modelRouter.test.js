@@ -73,21 +73,31 @@ describe("modelRouter", () => {
     expect(classifyChatIntent("data:image/png;base64,abc")).toBe(DEFAULT_CHAT);
   });
 
-  it("uses the DeepSeek 1214 temporary model with cheapest-first providers", () => {
-    expect(getTemporaryRouteModel("direct")).toBe(TEMP_MODEL);
-    expect(getTemporaryRouteModel("fast")).toBe(TEMP_MODEL);
-    expect(getTemporaryRouteModel("thinking")).toBe(TEMP_MODEL);
-    expect(getTemporaryRouteModel("max")).toBe(TEMP_MODEL);
+  it("falls back to the default models while the temporary overrides are off", () => {
+    expect(getTemporaryRouteModel("direct")).toBeNull();
+    expect(getTemporaryRouteModel("fast")).toBeNull();
+    expect(getTemporaryRouteModel("thinking")).toBeNull();
+    expect(getTemporaryRouteModel("max")).toBeNull();
+
+    expect(classifyChatIntent(null)).toBe(DEFAULT_CHAT);
+    expect(classifyChatIntent(null, "fast")).toBe(FAST_CHAT);
+    expect(classifyChatIntent(null, "thinking")).toBe(FAST_CHAT);
+    expect(classifyChatIntent(null, "pro")).toBe(DEFAULT_CHAT);
+    expect(classifyChatIntent(null, "max")).toBe(DEFAULT_CHAT);
 
     const prefs = getOpenRouterProviderPreferences(TEMP_MODEL);
     expect(prefs).toMatchObject({
       order: [
-        "baidu",
-        "ornn/fp8",
+        "primalabs/mxfp4",
         "modelrun/fp4",
         "dekallm",
         "wafer/us",
         "fireworks/spot/flex",
+        "baidu",
+        "pearl-research/fp4",
+        "pareto-inference/fp8",
+        "sail-research/fp4/us",
+        "sail-research/fp4",
       ],
       allow_fallbacks: true,
     });
