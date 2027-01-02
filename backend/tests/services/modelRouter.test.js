@@ -73,17 +73,18 @@ describe("modelRouter", () => {
     expect(classifyChatIntent("data:image/png;base64,abc")).toBe(DEFAULT_CHAT);
   });
 
-  it("falls back to the default models while the temporary overrides are off", () => {
-    expect(getTemporaryRouteModel("direct")).toBeNull();
-    expect(getTemporaryRouteModel("fast")).toBeNull();
-    expect(getTemporaryRouteModel("thinking")).toBeNull();
-    expect(getTemporaryRouteModel("max")).toBeNull();
+  it("uses the free Nemotron 3 Ultra model for the temporary routes", () => {
+    const nemotronFree = "nvidia/nemotron-3-ultra-550b-a55b:free";
+    expect(getTemporaryRouteModel("direct")).toBe(nemotronFree);
+    expect(getTemporaryRouteModel("fast")).toBe(nemotronFree);
+    expect(getTemporaryRouteModel("thinking")).toBe(nemotronFree);
+    expect(getTemporaryRouteModel("max")).toBe(nemotronFree);
 
-    expect(classifyChatIntent(null)).toBe(DEFAULT_CHAT);
-    expect(classifyChatIntent(null, "fast")).toBe(FAST_CHAT);
-    expect(classifyChatIntent(null, "thinking")).toBe(FAST_CHAT);
-    expect(classifyChatIntent(null, "pro")).toBe(DEFAULT_CHAT);
-    expect(classifyChatIntent(null, "max")).toBe(DEFAULT_CHAT);
+    expect(classifyChatIntent(null)).toBe(nemotronFree);
+    expect(classifyChatIntent(null, "fast")).toBe(nemotronFree);
+    expect(classifyChatIntent(null, "thinking")).toBe(nemotronFree);
+    expect(classifyChatIntent(null, "pro")).toBe(nemotronFree);
+    expect(classifyChatIntent(null, "max")).toBe(nemotronFree);
 
     const prefs = getOpenRouterProviderPreferences(TEMP_MODEL);
     expect(prefs).toMatchObject({

@@ -8,11 +8,13 @@
 //   thinking -> modelTier "thinking"
 //   max      -> modelTier "pro" or "max"
 
+const NEMOTRON_ULTRA_FREE_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free";
+
 export const TEMP_ROUTE_MODEL_OVERRIDES = {
-  direct: null,
-  fast: null,
-  thinking: null,
-  max: null,
+  direct: NEMOTRON_ULTRA_FREE_MODEL,
+  fast: NEMOTRON_ULTRA_FREE_MODEL,
+  thinking: NEMOTRON_ULTRA_FREE_MODEL,
+  max: NEMOTRON_ULTRA_FREE_MODEL,
 };
 
 // Cheapest healthy OpenRouter endpoints first (prompt price, then completion),

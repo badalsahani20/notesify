@@ -20,6 +20,7 @@ const MODEL_CONTEXT_WINDOWS = {
   "deepseek/deepseek-v4-flash-0731": 260000,
   "deepseek/deepseek-v4.1-flash": 260000,
   "deepseek/deepseek-v4.1-flash-1214": 1048576,
+  "nvidia/nemotron-3-ultra-550b-a55b:free": 1000000,
 };
 
 // Reserve room for the static system prompt, tool schemas, the summary, note
