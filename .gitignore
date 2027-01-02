@@ -23,6 +23,7 @@ benchmarks/
 docs/*
 !docs/releases.md
 !docs/redis-caching-and-delta-sync.md
+!docs/minimal-iris-learning-plan.md
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
